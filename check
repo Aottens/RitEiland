@@ -34,4 +34,7 @@ if grep -E '(Test|Suite) .* (skipped|was cancelled)' "$uitvoer"; then fout "er z
 # Nul tests is geen goede uitslag.
 grep -qE 'Test run with [1-9][0-9]* tests? .*passed' "$uitvoer" || fout "er zijn geen geslaagde tests gevonden"
 
+echo "== App bouwen, zonder te installeren"
+./install --proef
+
 echo "CHECK: GOED"
