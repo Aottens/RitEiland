@@ -1,0 +1,35 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: check
+    # Altijd een runner van GitHub zelf. Nooit self-hosted: deze repo is
+    # openbaar, dus iedereen kan met een pull request code laten draaien.
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Controleer de Xcode-versie
+        # Dezelfde versie als op de Mac mini. Werk je Xcode daar bij, pas het
+        # dan ook hier aan.
+        run: |
+          xcodebuild -version
+          xcodebuild -version | grep -qx 'Build version 27C47'
+      - name: ./check
+        run: ./check
