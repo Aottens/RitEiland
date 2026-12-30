@@ -8,7 +8,7 @@ struct RitEilandApp: App {
 
     var body: some Scene {
         Window("RitEiland", id: "hoofd") {
-            Hoofdvenster(rijder: regelaar.rijder)
+            Hoofdvenster(rijder: regelaar.rijder, ontwerpen: regelaar.ontwerpen)
         }
         Settings {
             Instellingenvenster(rijder: regelaar.rijder)
@@ -20,6 +20,8 @@ struct RitEilandApp: App {
 final class Appregelaar: NSObject, NSApplicationDelegate {
     /// De trainingen zitten in de app. `./install` zet ze erin.
     let rijder: Rijder
+    /// Zelfgemaakte trainingen. Die blijven staan bij een nieuwe versie van de app.
+    let ontwerpen: Ontwerpenlijst
     private let antwoord: @MainActor () -> Void
     private let wachttijd: Duration
     private var sluitAf = false
@@ -31,6 +33,9 @@ final class Appregelaar: NSObject, NSApplicationDelegate {
                     (Bundle.main.resourceURL ?? Bundle.main.bundleURL)
                         .appending(path: "trainingen")),
                 apparatuur: Apparatuur(opslag: Instellingenopslag())),
+            ontwerpen: Ontwerpenlijst(
+                Ontwerpmap(
+                    .applicationSupportDirectory.appending(path: "RitEiland/Trainingen"))),
             antwoord: { NSApp.reply(toApplicationShouldTerminate: true) })
     }
 
@@ -38,9 +43,11 @@ final class Appregelaar: NSObject, NSApplicationDelegate {
     ///   - antwoord: laat macOS de app sluiten.
     ///   - wachttijd: langer houdt een trainer die zwijgt het sluiten niet op.
     init(
-        rijder: Rijder, wachttijd: Duration = .seconds(10), antwoord: @escaping @MainActor () -> Void
+        rijder: Rijder, ontwerpen: Ontwerpenlijst, wachttijd: Duration = .seconds(10),
+        antwoord: @escaping @MainActor () -> Void
     ) {
         self.rijder = rijder
+        self.ontwerpen = ontwerpen
         self.wachttijd = wachttijd
         self.antwoord = antwoord
     }

@@ -46,16 +46,21 @@ public struct Rit<Moment: InstantProtocol>: Sendable where Moment.Duration == Du
     public mutating func start(op nu: Moment) { stopwatch.start(op: nu) }
     public mutating func pauzeer(op nu: Moment) { stopwatch.pauzeer(op: nu) }
 
+    /// Het begin en eind van elk blok. Een opbouw zit daar altijd tussen.
+    private var watts: [Int] {
+        training.blokken.flatMap { [$0.watt(ftp: ftp), $0.eindwatt(ftp: ftp)] }
+    }
+
     /// Doet niets meer als elk blok al op de hoogste grens zit of erboven.
     public mutating func zwaarder() {
-        if training.blokken.contains(where: { $0.watt(ftp: ftp) + verschil < grenzen.hoogste }) {
+        if watts.contains(where: { $0 + verschil < grenzen.hoogste }) {
             verschil += schakelstap
         }
     }
 
     /// Doet niets meer als elk blok al op de laagste grens zit of eronder.
     public mutating func lichter() {
-        if training.blokken.contains(where: { $0.watt(ftp: ftp) + verschil > grenzen.laagste }) {
+        if watts.contains(where: { $0 + verschil > grenzen.laagste }) {
             verschil -= schakelstap
         }
     }
@@ -71,7 +76,8 @@ public struct Rit<Moment: InstantProtocol>: Sendable where Moment.Duration == Du
             let resterend = eind - verstreken
             let volgend = training.blokken.dropFirst(nummer + 1).first
             return Ritstand(
-                blok: nummer, doel: doel(blok.watt(ftp: ftp) + verschil),
+                blok: nummer,
+                doel: doel(blok.watt(ftp: ftp, na: blok.duur - resterend) + verschil),
                 resterendInBlok: resterend, resterendInRit: training.duur - verstreken,
                 volgendDoel: resterend <= aankondiging
                     ? volgend.map { doel($0.watt(ftp: ftp) + verschil) } : nil)

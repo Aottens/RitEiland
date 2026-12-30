@@ -15,11 +15,11 @@ Lees eerst [STATUS.md](STATUS.md) voor de stand en [docs/PITCH.md](docs/PITCH.md
 
 ## Opbouw
 
-- `Sources/RitEilandKern`: de regels van de app. Alleen Foundation, geen vensters en geen Bluetooth. Hier zitten ook het inlezen van .zwo, de trainingsklok (`Rit`), de versnelde klok, de nagebootste trainer, de FTMS-berichten (`Ftms`) en de omgang met de trainer (`FtmsTrainer`).
+- `Sources/RitEilandKern`: de regels van de app. Alleen Foundation, geen vensters en geen Bluetooth. Hier zitten ook het inlezen van .zwo, de zelfgemaakte trainingen (`Ontwerp`, `Ontwerpmap`), de trainingsklok (`Rit`), de versnelde klok, de nagebootste trainer, de FTMS-berichten (`Ftms`) en de omgang met de trainer (`FtmsTrainer`).
 - `Sources/EilandBeeld`: het uiterlijk van het eiland, zonder venster.
 - `Sources/EilandVenster`: het zwevende venster om het eiland heen. Pakt nooit de focus.
 - `Sources/TrainerBluetooth`: de enige plek met CoreBluetooth. Kent alleen bytes. Opent Bluetooth alleen vanuit de app zelf, nooit in tests.
-- `Sources/RitEiland`: de app zelf, met het hoofdvenster en de instellingen. Zo dun mogelijk. `Rijder` verbindt de vensters met een rit, `Apparatuur` beheert de gekozen trainer.
+- `Sources/RitEiland`: de app zelf, met het hoofdvenster en de instellingen. Zo dun mogelijk. `Rijder` verbindt de vensters met een rit, `Apparatuur` beheert de gekozen trainer, `Ontwerpenlijst` de zelfgemaakte trainingen.
 - `Tests/Proefradio`: een nagebootste trainer die FTMS spreekt. De tests bewaren ook afbeeldingen van de vensters in `uitvoer/`.
 - `trainingen/`: 10 .zwo-bestanden. Niet aanpassen.
 

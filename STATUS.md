@@ -39,9 +39,26 @@ Stap 3, nagebootst getest:
 - Pauze tijdens het wachten op de trainer werkt: de rit begint dan in pauze.
 - De trainertest: 80 en 100 W, elk 3 minuten. Daarna staat er per blok of het gemiddelde binnen 5 W van het doel zit.
 
+Stap 4, nagebootst getest:
+
+- **Nieuwe training…** (Command + N) in het hoofdvenster: bouw een training uit blokken en herhalingen.
+- Per blok kies je de duur en het vermogen, in % van de FTP of in vaste watts. Een blok kan ook op- of aflopen.
+- Komt een blok boven het maximum of onder 40 W, dan staat er een waarschuwing. De trainer krijgt dan de grens.
+- Een ongeldig getal wordt rood. Bewaren kan pas als het klopt.
+- Eigen trainingen staan bovenaan de lijst. Je kunt ze wijzigen en verwijderen. Verwijderd gaat naar de prullenmand.
+- Een training met herhalingen, % FTP, vaste watts en een opbouw is in de test bewaard, opnieuw geopend en helemaal gereden.
+- Mislukt het bewaren, dan blijft het oude bestand heel. Een onleesbaar bestand staat in de lijst met de reden.
+- De bestanden staan in `~/Library/Application Support/RitEiland/Trainingen`. `./install` raakt ze niet aan.
+
 ## Loopt nu
 
-Niets. Stap 4 is de volgende: zelf trainingen maken.
+Niets. Stap 5 is de volgende: virtueel schakelen.
+
+Voor de volgende sessie:
+
+- `Ontwerp` is een training zoals je hem bewerkt, `Training` is wat er gereden wordt. `Ontwerpmap` leest en schrijft de bestanden.
+- Verandert de bestandsvorm, verhoog dan `Ontwerp.versie`. Een oudere app weigert het bestand dan in plaats van het verkeerd te lezen.
+- Een opbouw in een .zwo-bestand (`Warmup`, `Cooldown`, `Ramp`) geeft nog steeds een melding. De trainingsklok kan het nu wel.
 
 Neem dit mee in stap 6 (pauze en opnieuw verbinden):
 
@@ -67,6 +84,14 @@ Daarna wacht nog de test van stap 1:
 2. Start een serie, schermvullend, en kijk 10 minuten. Goed is: het eiland blijft de hele tijd zichtbaar.
 3. Beweeg de muis naar het eiland en klik 2 keer op Zwaarder. Goed is: er staat `+10 W` en de serie speelt gewoon door.
 4. Druk op de spatiebalk. Goed is: de serie pauzeert. De serie heeft dan de focus nog.
+
+En de test van stap 4. Die duurt 5 minuten. Heb je al een Kickr gekozen, zet hem dan aan en trap mee. Zonder gekozen trainer loopt de rit op de nagebootste.
+
+1. Klik in het hoofdvenster op **Nieuwe training…** en geef hem de naam `Proef`.
+2. Zet het eerste blok op `1:00` en 50 % FTP. Goed is: ernaast staat `98 W` bij een FTP van 195 W.
+3. Klik op **Herhaling**. Zet hem op 2 keer, met `0:30` op 120 W en `0:30` op 50 % FTP. Goed is: bovenaan staat `3 min · 98 tot 120 W`.
+4. Klik op **Bewaar**, sluit de app met Command + Q en open hem opnieuw. Goed is: `Proef` staat bovenaan de lijst.
+5. Klik op **Start**. Goed is: het eiland toont na 1 minuut 120 W, en na 3 minuten is de training klaar.
 
 ## Nog niet getest op echte apparaten
 
