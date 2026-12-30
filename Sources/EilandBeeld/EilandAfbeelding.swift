@@ -15,9 +15,11 @@ public enum EilandAfbeelding {
 
     /// Het eiland tegen de bovenrand van een stuk nagebootst scherm.
     public static func teken(
-        _ waardes: EilandWaardes, uitsparing: Uitsparing = .nep, schaal: CGFloat = 2
+        _ waardes: EilandWaardes, uitsparing: Uitsparing = .nep, isOpen: Bool = false,
+        isPauze: Bool = false, schaal: CGFloat = 2
     ) throws -> CGImage {
-        let scherm = EilandView(waardes: waardes, uitsparing: uitsparing)
+        let scherm = EilandView(
+            waardes: waardes, uitsparing: uitsparing, isOpen: isOpen, isPauze: isPauze)
             .padding(.horizontal, 60)
             .padding(.bottom, 60)
             .background(

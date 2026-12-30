@@ -48,8 +48,8 @@ import Testing
         let pixels = try Pixels(EilandAfbeelding.teken(.voorbeeld, uitsparing: echteMaat, schaal: 1))
         let midden = pixels.breedte / 2
         #expect(pixels.felste(x: midden - 90..<midden + 90, y: 0..<34) == 0)
-        #expect(pixels.felste(x: midden - 260..<midden - 90, y: 0..<34) > 200)
-        #expect(pixels.felste(x: midden + 90..<midden + 260, y: 0..<34) > 200)
+        #expect(pixels.felste(x: midden - 280..<midden - 90, y: 0..<34) > 200)
+        #expect(pixels.felste(x: midden + 90..<midden + 280, y: 0..<34) > 200)
     }
 
     @Test func nepUitsparingTekentEenCamera() throws {
@@ -63,8 +63,8 @@ import Testing
     /// Lange waardes mogen niet in het midden of buiten het eiland komen.
     @Test func langeWaardesBlijvenAanHunKant() throws {
         let lang = EilandWaardes(
-            doel: 250, gemeten: 1000, cadans: 188, hartslag: 188,
-            resterend: .seconds(4800), verschil: -100)
+            doel: 1000, gemeten: 1000, cadans: 188, hartslag: 188,
+            resterend: .seconds(4800), verschil: -100, volgendDoel: 1000)
         let pixels = try Pixels(EilandAfbeelding.teken(lang, uitsparing: echteMaat, schaal: 1))
         let midden = pixels.breedte / 2
         let kant = Int(EilandView.breedtePerKant)
@@ -94,5 +94,26 @@ import Testing
         let groot = try EilandAfbeelding.teken(.voorbeeld, schaal: 2)
         #expect(groot.width == 2 * klein.width)
         #expect(groot.height == 2 * klein.height)
+    }
+
+    /// Ook bij een lage uitsparing blijft de onderste rij pixels leeg.
+    @Test(arguments: [24, 28, 34, 44])
+    func tekstPastInDeHoogteVanDeUitsparing(hoogte: Int) throws {
+        let uitsparing = Uitsparing(breedte: 180, hoogte: CGFloat(hoogte), isNep: false)
+        let pixels = try Pixels(EilandAfbeelding.teken(.voorbeeld, uitsparing: uitsparing, schaal: 1))
+        let midden = pixels.breedte / 2
+        #expect(pixels.felste(x: midden - 250..<midden + 250, y: hoogte - 1..<hoogte) == 0)
+        #expect(pixels.felste(x: midden - 250..<midden + 250, y: 0..<1) == 0)
+    }
+
+    @Test func opengeklaptStaanErKnoppenOnderDeBalk() throws {
+        let dicht = EilandView.maat(uitsparing: echteMaat, isOpen: false)
+        let open = EilandView.maat(uitsparing: echteMaat, isOpen: true)
+        #expect(open.width == dicht.width)
+        let pixels = try Pixels(
+            EilandAfbeelding.teken(.voorbeeld, uitsparing: echteMaat, isOpen: true, schaal: 1))
+        let midden = pixels.breedte / 2
+        #expect(pixels.felste(x: midden - 90..<midden + 90, y: 0..<34) == 0)
+        #expect(pixels.felste(x: midden - 90..<midden + 90, y: 34..<Int(open.height)) > 200)
     }
 }
