@@ -1,0 +1,256 @@
+@preconcurrency import CoreBluetooth
+import Foundation
+import RitEilandKern
+
+/// De verbinding met één trainer via CoreBluetooth. Opent Bluetooth pas bij `sluitAan`.
+///
+/// Alles gebeurt op `rij`, ook wat CoreBluetooth meldt.
+public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
+    public let berichten: AsyncStream<Radiobericht>
+    private let meld: AsyncStream<Radiobericht>.Continuation
+    private let id: UUID
+    private let rij = DispatchQueue(label: "RitEiland.radio")
+
+    private var centrale: CBCentralManager?
+    private var wilAansluiten = false
+    private var isAangesloten = false
+    private var apparaat: CBPeripheral?
+    private var bediening: CBCharacteristic?
+    private var functies: Data?
+    /// Wat nog moet gebeuren voordat de trainer klaar is voor opdrachten.
+    private var teDoen: Set<CBUUID> = []
+
+    public init(id: UUID) {
+        self.id = id
+        (berichten, meld) = AsyncStream.makeStream()
+    }
+
+    deinit { meld.finish() }
+
+    // MARK: Wat de kern vraagt
+
+    public func sluitAan() {
+        rij.async { [self] in
+            guard magBluetoothOpenen else {
+                meld.yield(.mislukt(.geenToestemming))
+                return
+            }
+            if isAangesloten {
+                meld.yield(.aangesloten(functies: functies))
+                return
+            }
+            guard !wilAansluiten else { return }
+            wilAansluiten = true
+            if let centrale {
+                ga(met: centrale)
+            } else {
+                // Daarna komt `centralManagerDidUpdateState`.
+                centrale = CBCentralManager(delegate: self, queue: rij)
+            }
+        }
+    }
+
+    public func schrijf(_ opdracht: Data) {
+        rij.async { [self] in
+            guard isAangesloten, let apparaat, let bediening else {
+                meld.yield(.nietGeschreven)
+                return
+            }
+            apparaat.writeValue(opdracht, for: bediening, type: .withResponse)
+        }
+    }
+
+    public func verbreek() {
+        rij.async { [self] in
+            wilAansluiten = false
+            laatLos()
+        }
+    }
+
+    // MARK: Op de rij
+
+    private func ga(met centrale: CBCentralManager) {
+        guard centrale.state == .poweredOn else {
+            // Nog onbekend? Dan komt er vanzelf een nieuwe stand.
+            if let fout = fout(bij: centrale.state) { geefOp(fout) }
+            return
+        }
+        if let bekend = centrale.retrievePeripherals(withIdentifiers: [id]).first {
+            verbind(bekend, via: centrale)
+        } else {
+            centrale.scanForPeripherals(withServices: nil)
+        }
+    }
+
+    private func verbind(_ gevonden: CBPeripheral, via centrale: CBCentralManager) {
+        apparaat = gevonden
+        gevonden.delegate = self
+        centrale.connect(gevonden)
+    }
+
+    private func geefOp(_ fout: Trainerfout) {
+        guard wilAansluiten else { return }
+        wilAansluiten = false
+        laatLos()
+        meld.yield(.mislukt(fout))
+    }
+
+    private func laatLos() {
+        let was = apparaat
+        vergeet()
+        // Zonder Bluetooth is er niets meer om te stoppen of te verbreken.
+        guard let centrale, centrale.state == .poweredOn else { return }
+        centrale.stopScan()
+        if let was { centrale.cancelPeripheralConnection(was) }
+    }
+
+    /// Daarna tellen late meldingen van dit apparaat niet meer mee.
+    private func vergeet() {
+        apparaat?.delegate = nil
+        apparaat = nil
+        bediening = nil
+        functies = nil
+        teDoen = []
+        if isAangesloten {
+            isAangesloten = false
+            meld.yield(.verbroken)
+        }
+    }
+
+    private func klaar(met kenmerk: CBUUID) {
+        guard teDoen.remove(kenmerk) != nil, teDoen.isEmpty, wilAansluiten else { return }
+        guard bediening != nil else {
+            geefOp(.nietGeschikt)
+            return
+        }
+        wilAansluiten = false
+        isAangesloten = true
+        meld.yield(.aangesloten(functies: functies))
+    }
+}
+
+extension BluetoothRadio: CBCentralManagerDelegate {
+    public func centralManagerDidUpdateState(_ centrale: CBCentralManager) {
+        if centrale.state != .poweredOn { vergeet() }
+        if wilAansluiten { ga(met: centrale) }
+    }
+
+    public func centralManager(
+        _ centrale: CBCentralManager, didDiscover gevonden: CBPeripheral,
+        advertisementData: [String: Any], rssi: NSNumber
+    ) {
+        guard wilAansluiten, apparaat == nil, gevonden.identifier == id else { return }
+        centrale.stopScan()
+        verbind(gevonden, via: centrale)
+    }
+
+    public func centralManager(_ centrale: CBCentralManager, didConnect nieuw: CBPeripheral) {
+        guard nieuw === apparaat else { return }
+        nieuw.discoverServices([Dienst.fiets, Dienst.vermogen])
+    }
+
+    public func centralManager(
+        _ centrale: CBCentralManager, didFailToConnect mislukt: CBPeripheral, error: (any Error)?
+    ) {
+        guard mislukt === apparaat else { return }
+        geefOp(.onbereikbaar)
+    }
+
+    public func centralManager(
+        _ centrale: CBCentralManager, didDisconnectPeripheral weg: CBPeripheral,
+        error: (any Error)?
+    ) {
+        guard weg === apparaat else { return }
+        if isAangesloten { vergeet() } else { geefOp(.onbereikbaar) }
+    }
+}
+
+extension BluetoothRadio: CBPeripheralDelegate {
+    public func peripheral(_ apparaat: CBPeripheral, didDiscoverServices error: (any Error)?) {
+        guard apparaat === self.apparaat else { return }
+        guard error == nil else {
+            geefOp(.onbereikbaar)
+            return
+        }
+        let diensten = apparaat.services ?? []
+        guard diensten.contains(where: { $0.uuid == Dienst.fiets }) else {
+            geefOp(.nietGeschikt)
+            return
+        }
+        teDoen = Set(diensten.map(\.uuid))
+        for dienst in diensten {
+            apparaat.discoverCharacteristics(
+                dienst.uuid == Dienst.fiets
+                    ? [Kenmerk.functies, Kenmerk.fietsdata, Kenmerk.bediening, Kenmerk.status]
+                    : [Kenmerk.vermogensmeting],
+                for: dienst)
+        }
+    }
+
+    public func peripheral(
+        _ apparaat: CBPeripheral, didDiscoverCharacteristicsFor dienst: CBService,
+        error: (any Error)?
+    ) {
+        guard apparaat === self.apparaat else { return }
+        for kenmerk in dienst.characteristics ?? [] {
+            // Eerst aanmelden voor antwoorden: zonder dat weigert de trainer
+            // elke opdracht (FTMS 4.16.3).
+            teDoen.insert(kenmerk.uuid)
+            if kenmerk.uuid == Kenmerk.functies {
+                apparaat.readValue(for: kenmerk)
+            } else {
+                apparaat.setNotifyValue(true, for: kenmerk)
+            }
+        }
+        klaar(met: dienst.uuid)
+    }
+
+    public func peripheral(
+        _ apparaat: CBPeripheral, didUpdateNotificationStateFor kenmerk: CBCharacteristic,
+        error: (any Error)?
+    ) {
+        guard apparaat === self.apparaat else { return }
+        if kenmerk.uuid == Kenmerk.bediening {
+            guard kenmerk.isNotifying else {
+                // Ook als de trainer het later zelf stopzet.
+                if isAangesloten { laatLos() } else { geefOp(.onbereikbaar) }
+                return
+            }
+            bediening = kenmerk
+        }
+        klaar(met: kenmerk.uuid)
+    }
+
+    public func peripheral(
+        _ apparaat: CBPeripheral, didUpdateValueFor kenmerk: CBCharacteristic, error: (any Error)?
+    ) {
+        guard apparaat === self.apparaat else { return }
+        if kenmerk.uuid == Kenmerk.functies {
+            functies = error == nil ? kenmerk.value : nil
+            klaar(met: kenmerk.uuid)
+            return
+        }
+        guard error == nil, let data = kenmerk.value else { return }
+        switch kenmerk.uuid {
+        case Kenmerk.bediening: meld.yield(.antwoord(data))
+        case Kenmerk.fietsdata: meld.yield(.fietsdata(data))
+        case Kenmerk.status: meld.yield(.status(data))
+        case Kenmerk.vermogensmeting: meld.yield(.vermogensmeting(data))
+        default: break
+        }
+    }
+
+    public func peripheral(
+        _ apparaat: CBPeripheral, didWriteValueFor kenmerk: CBCharacteristic, error: (any Error)?
+    ) {
+        if apparaat === self.apparaat, error != nil { meld.yield(.nietGeschreven) }
+    }
+
+    /// De trainer heeft zijn diensten veranderd. Opnieuw verbinden leest ze opnieuw.
+    public func peripheral(_ apparaat: CBPeripheral, didModifyServices weg: [CBService]) {
+        guard apparaat === self.apparaat,
+            weg.contains(where: { [Dienst.fiets, Dienst.vermogen].contains($0.uuid) })
+        else { return }
+        if isAangesloten { laatLos() } else { geefOp(.onbereikbaar) }
+    }
+}

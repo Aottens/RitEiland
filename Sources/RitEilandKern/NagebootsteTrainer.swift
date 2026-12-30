@@ -10,6 +10,7 @@ import Foundation
 /// houdt de trainer zelf een klok bij.
 public actor NagebootsteTrainer: Trainer {
     public private(set) var isVerbonden = false
+    public private(set) var sessie = 0
     /// Het laatst ontvangen doel. Na wegvallen leeg: de app moet het opnieuw sturen.
     public private(set) var doel: Doelvermogen?
 
@@ -39,7 +40,9 @@ public actor NagebootsteTrainer: Trainer {
 
     public func verbind() throws(Trainerfout) {
         guard isBereikbaar else { throw .onbereikbaar }
+        guard !isVerbonden else { return }
         isVerbonden = true
+        sessie += 1
     }
 
     public func stelDoelIn(_ doel: Doelvermogen) throws(Trainerfout) {

@@ -9,12 +9,26 @@ private actor Meeluisteraar: Trainer {
     init(_ trainer: NagebootsteTrainer) { self.trainer = trainer }
 
     var isVerbonden: Bool { get async { await trainer.isVerbonden } }
+    var sessie: Int { get async { await trainer.sessie } }
     func verbind() async throws(Trainerfout) { try await trainer.verbind() }
     func stelDoelIn(_ doel: Doelvermogen) async throws(Trainerfout) {
         try await trainer.stelDoelIn(doel)
         doelen.append(doel.watt)
     }
     func meet() async throws(Trainerfout) -> Meting { try await trainer.meet() }
+}
+
+/// Meet gewoon, maar neemt geen enkel doel aan.
+private actor Weigeraar: Trainer {
+    private(set) var gevraagd: [Int] = []
+    let isVerbonden = true
+    let sessie = 1
+    func verbind() {}
+    func stelDoelIn(_ doel: Doelvermogen) throws(Trainerfout) {
+        gevraagd.append(doel.watt)
+        throw .geweigerd
+    }
+    func meet() -> Meting { Meting(vermogen: 70, cadans: 80) }
 }
 
 private actor Beelden {
@@ -114,6 +128,74 @@ private actor Beelden {
         taak.cancel()
         try await taak.value
         #expect(await luisteraar.doelen == [100, 100, 50])
+    }
+
+    /// Weg en terug tussen twee metingen: geen enkele meting mislukt, en toch
+    /// is de trainer zijn doel kwijt.
+    @Test func eenOnderbrekingTussenTweeMetingenValtOp() async throws {
+        let klok = Sprongklok()
+        let trainer = NagebootsteTrainer(tijd: { klok.sindsBegin })
+        let luisteraar = Meeluisteraar(trainer)
+        let speler = Ritspeler(
+            rit: Rit(
+                training: Training(
+                    naam: "Kort", blokken: [Blok(duur: .seconds(10), deelVanFTP: 100.0 / 195)]),
+                ftp: 195),
+            trainer: luisteraar, klok: klok)
+        let beelden = Beelden()
+        try await speler.speel { beeld in
+            await beelden.erbij(beeld)
+            if await beelden.alle.count == 10 {
+                await trainer.valWeg()
+                await trainer.komTerug()
+                try? await trainer.verbind()
+            }
+        }
+        #expect(await luisteraar.doelen == [100, 100, 50])
+        #expect(await !beelden.alle.contains { $0.waardes.gemeten == nil })
+    }
+
+    @Test func eenGeweigerdDoelGaatNa2SecondenOpnieuw() async throws {
+        let klok = Sprongklok()
+        let trainer = Weigeraar()
+        let speler = Ritspeler(
+            rit: Rit(
+                training: Training(
+                    naam: "Kort", blokken: [Blok(duur: .seconds(5), deelVanFTP: 0.5)]), ftp: 200),
+            trainer: trainer, klok: klok)
+        let beelden = Beelden()
+        try await speler.speel { await beelden.erbij($0) }
+        // Op 0, 2 en 4 seconden, en aan het eind 2 keer het rustdoel.
+        #expect(await trainer.gevraagd == [100, 100, 100, 50, 50])
+        // De meting gaat gewoon door, en het venster kan zeggen wat er is.
+        #expect(await beelden.alle.first?.waardes.gemeten == 70)
+        #expect(await beelden.alle.first?.trainerfout == .geweigerd)
+    }
+
+    @Test func pauzeVoorHetBeginTelt() async throws {
+        let (speler, luisteraar, _) = opstelling(lang, factor: 100)
+        await speler.pauzeOfVerder()
+        let beelden = Beelden()
+        let taak = Task { try await speler.speel(stap: .seconds(1)) { await beelden.erbij($0) } }
+        let pauze = try await wacht(beelden) { $0.isPauze && $0.waardes.gemeten == 50 }
+        #expect(pauze.stand.resterendInRit == lang.duur)
+        await speler.pauzeOfVerder()
+        _ = try await wacht(beelden) { !$0.isPauze && $0.waardes.gemeten == 100 }
+        taak.cancel()
+        try await taak.value
+        #expect(await luisteraar.doelen == [50, 100, 50])
+    }
+
+    @Test func gestoptVoorHetBeginLaatDeTrainerMetRust() async throws {
+        let (speler, luisteraar, trainer) = opstelling(lang, factor: 100)
+        let taak = Task {
+            while !Task.isCancelled { await Task.yield() }
+            try await speler.speel { _ in }
+        }
+        taak.cancel()
+        try await taak.value
+        #expect(await luisteraar.doelen.isEmpty)
+        #expect(await !trainer.isVerbonden)
     }
 
     @Test func zonderTrainerBegintDeRitNiet() async {

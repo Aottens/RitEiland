@@ -8,21 +8,26 @@ import RitEilandKern
 @MainActor
 @Observable
 final class Rijder {
-    /// Nog vast. Stap 3 maakt de FTP instelbaar.
-    let ftp = 195
     let map: Trainingenmap
+    let apparatuur: Apparatuur
 
     /// De training die nu rijdt.
     private(set) var training: Training?
     private(set) var beeld: Ritbeeld?
     private(set) var melding: String?
+    /// Van de laatste trainertest die helemaal is gereden.
+    private(set) var testuitslag: Testuitslag?
 
     // Loopt niet door als de Mac slaapt. De rit staat dan dus stil.
     @ObservationIgnored private let klok = SuspendingClock()
-    @ObservationIgnored private let maakTrainer: @MainActor () -> any Trainer
+    @ObservationIgnored private let maakTrainer: (@MainActor () -> any Trainer)?
     @ObservationIgnored private let stand = Eilandstand(waardes: .voorbeeld)
     @ObservationIgnored private var speler: Ritspeler<SuspendingClock>?
     @ObservationIgnored private var taak: Task<Void, Never>?
+    @ObservationIgnored private var testmeter: Trainertest?
+    /// Op Pauze geklikt terwijl de rit nog op de trainer wacht.
+    private var begintInPauze = false
+    @ObservationIgnored private var isAfgesloten = false
     /// Zo kan een oude rit die nog afloopt een nieuwe niet storen.
     @ObservationIgnored private var ritnummer = 0
     @ObservationIgnored private var activiteit: (any NSObjectProtocol)?
@@ -36,33 +41,46 @@ final class Rijder {
     /// Zo lang blijft het eiland na de laatste seconde staan, met "klaar".
     @ObservationIgnored private let nabeeld: Duration
 
+    /// - Parameter maakTrainer: alleen voor tests. Standaard is het de gekozen
+    ///   trainer, en zonder keuze een nagebootste.
     init(
-        map: Trainingenmap, nabeeld: Duration = .seconds(10),
-        maakTrainer: @escaping @MainActor () -> any Trainer = { Rijder.nagebootst() }
+        map: Trainingenmap, apparatuur: Apparatuur, nabeeld: Duration = .seconds(10),
+        maakTrainer: (@MainActor () -> any Trainer)? = nil
     ) {
         self.map = map
+        self.apparatuur = apparatuur
         self.nabeeld = nabeeld
         self.maakTrainer = maakTrainer
+        apparatuur.wachtOpRit = { [weak self] in await self?.taak?.value }
     }
 
-    /// Er is nog geen Bluetooth. Stap 3 voegt de echte trainer toe.
-    static func nagebootst() -> any Trainer {
+    private static func nagebootst() -> any Trainer {
         let klok = SuspendingClock()
         let begin = klok.now
         return NagebootsteTrainer(tijd: { begin.duration(to: klok.now) })
     }
 
+    var ftp: Int { apparatuur.instellingen.ftp }
+    var trainertest: Training { Trainertest.training(ftp: ftp) }
+    var isPauze: Bool { beeld?.isPauze ?? begintInPauze }
+
     var isBezig: Bool { training != nil }
 
     func start(_ training: Training) {
-        guard !isBezig else { return }
+        guard !isBezig, !isAfgesloten else { return }
+        let instellingen = apparatuur.instellingen
         self.training = training
         beeld = nil
         melding = nil
+        begintInPauze = false
+        testmeter = training == trainertest ? Trainertest() : nil
         ritnummer += 1
         let nummer = ritnummer
         let speler = Ritspeler(
-            rit: Rit(training: training, ftp: ftp), trainer: maakTrainer(), klok: klok)
+            rit: Rit(
+                training: training, ftp: instellingen.ftp, grenzen: instellingen.grenzen,
+                schakelstap: instellingen.schakelstap),
+            trainer: maakTrainer?() ?? apparatuur.trainer ?? Self.nagebootst(), klok: klok)
         self.speler = speler
         // Anders remt macOS de app af zodra een video schermvullend speelt,
         // of gaat het scherm uit tijdens de rit.
@@ -73,12 +91,12 @@ final class Rijder {
         let vorige = taak
         taak = Task { [weak self, klok, nabeeld] in
             await vorige?.value
-            do {
+            do throws(Trainerfout) {
                 try await speler.speel { [weak self] beeld in await self?.toon(beeld, van: nummer) }
                 if !Task.isCancelled { try? await klok.sleep(for: nabeeld) }
                 self?.rondAf(nummer, melding: "Klaar: \(training.naam)")
             } catch {
-                self?.rondAf(nummer, melding: "De trainer is niet te vinden.")
+                self?.rondAf(nummer, melding: error.uitleg)
             }
         }
     }
@@ -95,6 +113,7 @@ final class Rijder {
 
     func pauzeOfVerder() {
         guard let speler else { return }
+        if beeld == nil { begintInPauze.toggle() }
         Task { await speler.pauzeOfVerder() }
     }
 
@@ -104,9 +123,24 @@ final class Rijder {
         rondAf(ritnummer, melding: nil)
     }
 
+    /// Voor het afsluiten van de app: stopt de rit en wacht tot de trainer het
+    /// rustdoel heeft. Daarna begint er geen nieuwe rit meer.
+    func sluitAf() async {
+        isAfgesloten = true
+        stop()
+        await taak?.value
+        await apparatuur.trainer?.verbreek()
+    }
+
     private func toon(_ beeld: Ritbeeld, van nummer: Int) {
         guard nummer == ritnummer, isBezig else { return }
         self.beeld = beeld
+        testmeter?.verwerk(beeld)
+        if beeld.stand.isKlaar, let testmeter {
+            testuitslag = Testuitslag(
+                blokken: testmeter.uitslagen,
+                isNagebootst: apparatuur.instellingen.trainer == nil)
+        }
         stand.waardes = beeld.waardes
         stand.isPauze = beeld.isPauze
         if !venster.isZichtbaar { venster.toon() }
@@ -119,7 +153,13 @@ final class Rijder {
         training = nil
         beeld = nil
         speler = nil
+        testmeter = nil
         if let activiteit { ProcessInfo.processInfo.endActivity(activiteit) }
         activiteit = nil
     }
+}
+
+struct Testuitslag: Equatable {
+    let blokken: [Trainertest.Uitslag]
+    let isNagebootst: Bool
 }
