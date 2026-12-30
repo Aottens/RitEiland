@@ -1,0 +1,128 @@
+# Pitch: trainingsapp rond de camera van mijn MacBook
+
+Werktitel: **RitEiland** (naam mag nog veranderen).
+
+Dit is de openbare versie van de pitch. Persoonlijke gegevens zijn eruit, behalve de FTP. "Ik" is de eigenaar van deze repo.
+
+## Het idee
+
+Ik fiets binnen op een Wahoo Kickr Core en kijk daarbij een serie, schermvullend op mijn MacBook. Ik hoef geen virtuele wereld. Ik wil een training kiezen, starten en mijn waardes zien in een zwart eiland rond de camera-uitsparing.
+
+De app stuurt de trainer in erg-modus: de app geeft een doelvermogen en de trainer regelt de weerstand.
+
+## Het eiland
+
+- Een zwart vlak dat naadloos aansluit op de echte uitsparing. Is er meer ruimte nodig, dan maakt de app het vlak virtueel breder.
+- Links en rechts van de camera staan de waardes. In het midden staat niets, want daar zit de camera.
+- Altijd zichtbaar: doelvermogen, gemeten vermogen, cadans, hartslag en resterende bloktijd.
+- 10 seconden voor een nieuw blok toont het eiland het volgende vermogen.
+- Heb ik zwaarder of lichter geschakeld, dan staat het verschil erbij, bijvoorbeeld `+10 W`.
+- Muis erop: het eiland klapt open met Lichter, Zwaarder, Pauze en Stop.
+- Het eiland blijft zichtbaar boven een schermvullende video en pakt de focus van de video niet af.
+- Op een scherm zonder uitsparing, zoals dat van de Mac mini, tekent de app zelf een nep-uitsparing. Zo is het ontwerp daar ook te testen.
+
+## Eerste versie
+
+1. Training kiezen uit een lijst .zwo-bestanden.
+2. Verbinden met de trainer en eventueel een hartslagband.
+3. Start, Pauze en Stop.
+4. Virtueel schakelen: zwaarder of lichter maken tijdens de rit.
+5. Het eiland tijdens de rit.
+6. De rit bewaren als .fit.
+
+Mijn 10 trainingen gebruiken alleen vaste blokken (`SteadyState`) van 80 tot 140 W en duren 30 tot 80 minuten. Het vermogen staat erin als deel van mijn FTP van 195 W. De FTP is instelbaar.
+
+Niet in de eerste versie: Strava, trainingen bewerken, grafieken, hellingen, ANT+, iPhone.
+
+## Virtueel schakelen
+
+In erg-modus houdt de trainer het vermogen vast, dus een andere versnelling maakt het niet zwaarder. Schakelen verandert daarom het doelvermogen.
+
+- Eén keer zwaarder is +5 W, één keer lichter is -5 W. De stapgrootte is instelbaar.
+- Het verschil blijft gelden voor alle volgende blokken, tot ik het terugzet. Voorbeeld: bij +10 W wordt een blok van 120 W 130 W, en daarna een blok van 135 W 145 W.
+- Een nieuwe training begint weer op 0 W verschil. Het .zwo-bestand verandert niet.
+- Tijdens een pauze blijft het verschil bewaard.
+- Bediening: knoppen in het eiland en sneltoetsen die ook werken als de video de focus heeft. Voorstel: Control + Option + pijl omhoog of omlaag.
+- Knoppen op het stuur, zoals een Zwift Click, komen later. Eerst uitzoeken of ik er een heb en of die zonder Zwift werkt.
+
+## Gedrag als er iets misgaat
+
+| Situatie | Gedrag |
+|---|---|
+| 3 seconden niet trappen | Klok op pauze, doel naar 50 W |
+| Weer trappen | Klok loopt door, doel in 10 seconden terug naar het blok |
+| Trainer valt weg | Klok op pauze, melding, opnieuw verbinden, doel opnieuw sturen |
+| Hartslag valt weg | Training loopt door, streepje in het eiland |
+| App crasht | Elke seconde is al opgeslagen, de .fit is daarna nog te maken |
+
+Deze waardes zijn startwaardes en moeten instelbaar zijn. De app stuurt nooit een doel buiten 40 tot 250 W, ook niet na schakelen.
+
+## Twee Macs
+
+| | Mac mini | MacBook |
+|---|---|---|
+| Rol | Bouwen en automatisch testen | Fietsen, en testen met uitsparing en trainer |
+| Camera-uitsparing | Nee, nagebootst | Ja |
+| Kickr Core | Niet nodig, nagebootst | Ja, via Bluetooth |
+| Software | macOS 27, Xcode 27.3 | macOS 27, Xcode 27 met Swift 6.4 |
+
+## Technische keuzes
+
+- Native Mac-app in Swift, met SwiftUI voor het uiterlijk, AppKit voor het zwevende venster en CoreBluetooth voor de verbinding. Geen externe pakketten, tenzij het echt niet anders kan.
+- Alleen voor macOS 27 op Apple Silicon.
+- **Venster:** een `NSPanel` dat de focus niet pakt (`nonactivatingPanel`), met `canJoinAllSpaces` en `canJoinAllApplications`. Die laatste is volgens Apple bedoeld voor schermvullende apps.
+- **Uitsparing:** positie en maat opvragen bij macOS via `NSScreen` (`safeAreaInsets`, `auxiliaryTopLeftArea`, `auxiliaryTopRightArea`). Geen vaste maten in de code.
+- **Trainer:** FTMS, dienst `0x1826`. Meetwaardes via `0x2AD2`, aansturing via `0x2AD9`. De Kickr Core 1 ondersteunt dit vanaf firmware 1.1.1.
+- **Cadans:** uit FTMS lezen, en anders uit Cycling Power (`0x1818`). Welke van de twee deze trainer gebruikt, is nog niet bekend.
+- **Hartslag:** standaard Bluetooth-dienst `0x180D`.
+- **Sneltoetsen:** systeembreed, zonder extra toegankelijkheidsrechten als dat kan.
+- **Klok:** tijd uit de systeemklok halen, niet door tikken te tellen.
+- **Info.plist:** een tekst voor Bluetooth-toestemming (`NSBluetoothAlwaysUsageDescription`), anders werkt Bluetooth niet.
+
+## Nodig om zelfstandig te kunnen bouwen
+
+- Een eigen openbare repo, met deze pitch en kopieën van de 10 .zwo-bestanden.
+- Xcode op de Mac mini, met bouwen en testen volledig vanaf de opdrachtregel.
+- Eén opdracht die alles bouwt en test, en duidelijk goed of fout teruggeeft.
+- Een **nagebootste trainer** in de app: vermogen, cadans, stoppen met trappen en wegvallende verbinding. Zonder dit kan de Mac mini bijna niets testen.
+- Een versnelde klok voor tests, zodat een training van 60 minuten in enkele seconden klaar is.
+- Een manier om het eiland als afbeelding op te slaan, zodat Claude het uiterlijk zelf kan bekijken.
+- Een `AGENTS.md` in de repo met doel, regels, opdrachten en wat Claude niet zelf mag. `CLAUDE.md` verwijst daarnaar.
+- Een vaste manier om een nieuwe versie op mijn MacBook te krijgen. Voorstel: daar de repo ophalen en met één opdracht bouwen en installeren. Dat voorkomt meldingen van macOS over een gedownloade app.
+- Ondertekenen met steeds hetzelfde certificaat. Anders kan macOS na elke versie opnieuw om Bluetooth-toestemming vragen.
+
+## Volgorde en wanneer iets klaar is
+
+| Stap | Wat | Klaar als | Wie test |
+|---|---|---|---|
+| 1 | Eiland met nepwaardes | Het 10 minuten zichtbaar blijft boven een schermvullende serie en netjes aansluit op de uitsparing | Ik, op de MacBook |
+| 2 | .zwo inlezen en de trainingsklok | Alle 10 bestanden de juiste duur en wattages geven en een nagebootste training helemaal doorloopt | Claude, op de Mac mini |
+| 3 | Trainer aansturen | 80 en 100 W elk 3 minuten lukken, gemiddeld binnen 5 W van het doel in de laatste 2 minuten | Ik, op de Kickr |
+| 4 | Virtueel schakelen | 2 keer zwaarder het doel 10 W verhoogt, het vermogen volgt, en dit ook werkt terwijl de video schermvullend speelt | Eerst nagebootst, daarna ik |
+| 5 | Pauze en opnieuw verbinden | Stoppen met trappen en 10 seconden Bluetooth uit allebei goed herstellen | Eerst nagebootst, daarna ik |
+| 6 | Rit bewaren | De .fit in een ander programma opent met de juiste duur, vermogen en cadans | Claude, daarna ik |
+| 7 | Hartslag | De waarde in het eiland en in de .fit staat | Ik |
+
+Stap 1 komt eerst omdat het eiland het belangrijkste is en de grootste onzekerheid heeft. Claude mag aan stap 2 beginnen terwijl stap 1 op mijn test wacht.
+
+## Regels voor Claude
+
+- Zelf doen: code schrijven, bouwen, testen en vastleggen in de repo.
+- Eerst vragen: iets installeren, iets openbaar maken, een externe dienst koppelen, kosten maken of de eerste versie uitbreiden.
+- Nooit melden dat iets op de Kickr of rond de echte uitsparing werkt voordat ik het heb getest.
+- Testverzoeken aan mij: één tegelijk, met genummerde stappen en concrete waardes.
+- Schrijf zo: conclusie eerst, korte zinnen, concrete waardes, weinig vragen tegelijk.
+
+## Code van anderen
+
+- [Jonna](https://github.com/nielsiano/jonna) is een Swift-app met FTMS onder de MIT-licentie. Code overnemen mag als de licentietekst erbij blijft. De app is heel nieuw, dus alles zelf testen.
+- [Auuki](https://github.com/dvmarinoff/Auuki) heeft de AGPL-3.0-licentie. Bruikbaar om te begrijpen hoe het werkt. Geen code overnemen, anders geldt die licentie ook voor deze app zodra ik hem deel.
+- SweetWatt is een betaalde app met een vergelijkbaar idee. Naam, ontwerp en teksten niet kopiëren.
+
+## Nog niet bekend
+
+- Of het een Kickr Core 1 of 2 is, en welke firmware erop staat.
+- Of ik een Zwift Click heb, en welke versie.
+- Welke hartslagband of welk horloge ik gebruik.
+
+Geen van deze punten houdt de basis tegen. Een betaald Apple-ontwikkelaarsaccount lijkt niet nodig voor gebruik op eigen Macs.
