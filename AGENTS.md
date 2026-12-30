@@ -23,11 +23,12 @@ Lees eerst [STATUS.md](STATUS.md) voor de stand en [docs/PITCH.md](docs/PITCH.md
 
 ## Zo werk je
 
-1. Eén onderwerp per branch en per PR.
-2. `./check` slaagt voordat je pusht.
-3. Laat een aparte agent de wijziging nakijken en los de fouten op.
-4. Zet daarna auto-merge aan. `main` heeft een ruleset die de check verplicht. Omzeil die nooit.
-5. Werk `STATUS.md` bij in dezelfde PR als er iets klaar is of op de eigenaar wacht.
+1. Elke stap uit `docs/PITCH.md` krijgt een eigen sessie. Zo blijft de context klein. Begin na een stap dus niet zelf aan de volgende.
+2. Eén onderwerp per branch en per PR.
+3. `./check` slaagt voordat je pusht.
+4. Laat een aparte agent de wijziging nakijken en los de fouten op.
+5. Zet daarna auto-merge aan. `main` heeft een ruleset die de check verplicht. Omzeil die nooit.
+6. Werk `STATUS.md` bij in dezelfde PR als er iets klaar is of op de eigenaar wacht. Zet er ook in wat de volgende sessie moet weten.
 
 ## Regels
 
