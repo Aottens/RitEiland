@@ -28,6 +28,16 @@ struct Hoofdvenster: View {
                     .padding(.vertical, 2)
                 }
             }
+            Section("Controle") {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(rijder.trainertest.naam)
+                    Text(rijder.trainertest.samenvatting(ftp: rijder.ftp))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 2)
+                .tag(plekVanTest)
+            }
             if !rijder.map.mislukt.isEmpty {
                 Section("Niet te lezen") {
                     ForEach(rijder.map.mislukt, id: \.bestand) { mislukt in
@@ -43,14 +53,21 @@ struct Hoofdvenster: View {
         .disabled(rijder.isBezig)
     }
 
+    /// De trainertest staat na alle trainingen.
+    private var plekVanTest: Int { rijder.map.trainingen.count }
+
+    private var keuze: Training? {
+        guard let gekozen else { return nil }
+        if gekozen == plekVanTest { return rijder.trainertest }
+        return rijder.map.trainingen.indices.contains(gekozen)
+            ? rijder.map.trainingen[gekozen] : nil
+    }
+
     @ViewBuilder private var detail: some View {
         if let training = rijder.training {
             Ritpaneel(rijder: rijder, training: training)
-        } else if let gekozen, rijder.map.trainingen.indices.contains(gekozen) {
-            let training = rijder.map.trainingen[gekozen]
-            Trainingpaneel(training: training, ftp: rijder.ftp, melding: rijder.melding) {
-                rijder.start(training)
-            }
+        } else if let keuze {
+            Trainingpaneel(rijder: rijder, training: keuze)
         } else if rijder.map.trainingen.isEmpty {
             ContentUnavailableView(
                 "Geen trainingen gevonden", systemImage: "bicycle",
@@ -64,26 +81,27 @@ struct Hoofdvenster: View {
 }
 
 private struct Trainingpaneel: View {
+    let rijder: Rijder
     let training: Training
-    let ftp: Int
-    let melding: String?
-    let start: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Kop(training: training, regel: training.samenvatting(ftp: ftp))
-            Blokkengrafiek(training: training, ftp: ftp, verstreken: nil)
+            Kop(training: training, regel: training.samenvatting(ftp: rijder.ftp))
+            Blokkengrafiek(training: training, ftp: rijder.ftp, verstreken: nil)
             Text(training.beschrijving).foregroundStyle(.secondary)
+            if training == rijder.trainertest, let uitslag = rijder.testuitslag {
+                Uitslagregels(uitslag: uitslag)
+            }
             Spacer()
             HStack {
-                if let melding { Text(melding) }
+                if let melding = rijder.melding { Text(melding) }
                 Spacer()
-                Button("Start", systemImage: "play.fill", action: start)
+                Button("Start", systemImage: "play.fill") { rijder.start(training) }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
             }
             .controlSize(.large)
-            TrainerRegel()
+            TrainerRegel(apparatuur: rijder.apparatuur)
         }
         .padding(24)
     }
@@ -96,17 +114,31 @@ private struct Ritpaneel: View {
     var body: some View {
         let stand = rijder.beeld?.stand
         let isKlaar = stand?.isKlaar ?? false
+        let wacht = rijder.beeld == nil
         VStack(alignment: .leading, spacing: 16) {
-            Kop(training: training, regel: isKlaar ? "Klaar" : "Nog \(minuten(stand)) te gaan")
+            Kop(training: training, regel: isKlaar
+                    ? "Klaar" : wacht ? "Wacht op de trainer…" : "Nog \(minuten(stand)) te gaan")
             Blokkengrafiek(
                 training: training, ftp: rijder.ftp,
                 verstreken: training.duur - (stand?.resterendInRit ?? training.duur))
-            Text("De waardes staan in het eiland, bovenaan je scherm.")
-                .foregroundStyle(.secondary)
+            if wacht {
+                Text(rijder.isPauze ? "De rit begint in pauze." : "De rit begint zo.")
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("De waardes staan in het eiland, bovenaan je scherm.")
+                    .foregroundStyle(.secondary)
+            }
+            if let fout = rijder.beeld?.trainerfout {
+                Label(fout.uitleg, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+            }
+            if isKlaar, training == rijder.trainertest, let uitslag = rijder.testuitslag {
+                Uitslagregels(uitslag: uitslag)
+            }
             Spacer()
             HStack {
                 Spacer()
-                let isPauze = rijder.beeld?.isPauze ?? false
+                let isPauze = rijder.isPauze
                 Button(
                     isPauze ? "Verder" : "Pauze",
                     systemImage: isPauze ? "play.fill" : "pause.fill",
@@ -115,7 +147,7 @@ private struct Ritpaneel: View {
                 Button("Stop", systemImage: "stop.fill", action: rijder.stop)
             }
             .controlSize(.large)
-            TrainerRegel()
+            TrainerRegel(apparatuur: rijder.apparatuur)
         }
         .padding(24)
     }
@@ -139,12 +171,51 @@ private struct Kop: View {
 }
 
 private struct TrainerRegel: View {
+    let apparatuur: Apparatuur
+
     var body: some View {
-        Label(
-            "Er is nog geen echte trainer. De rit loopt op een nagebootste trainer.",
-            systemImage: "info.circle")
-            .font(.caption)
-            .foregroundStyle(.secondary)
+        HStack {
+            if let trainer = apparatuur.instellingen.trainer {
+                Trainerstand(naam: trainer.naam, toestand: apparatuur.toestand)
+            } else {
+                Label(
+                    "Geen trainer gekozen. Een rit loopt op een nagebootste trainer, "
+                        + "met verzonnen waardes.",
+                    systemImage: "info.circle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            SettingsLink { Text("Instellingen…") }
+        }
+    }
+}
+
+private struct Uitslagregels: View {
+    let uitslag: Testuitslag
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Laatste uitslag").font(.headline)
+            ForEach(uitslag.blokken, id: \.doel) { blok in
+                Label(
+                    tekst(blok),
+                    systemImage: blok.isGoed ? "checkmark.circle.fill" : "xmark.circle.fill")
+                    .foregroundStyle(blok.isGoed ? .green : .red)
+            }
+            if uitslag.isNagebootst {
+                Text("Gereden op de nagebootste trainer. Dit zegt niets over je eigen trainer.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func tekst(_ blok: Trainertest.Uitslag) -> String {
+        guard let gemiddeld = blok.gemiddeld else {
+            return "\(blok.doel) W: geen uitslag. Er waren te weinig metingen, of er is geschakeld."
+        }
+        let getal = gemiddeld.formatted(.number.precision(.fractionLength(1)))
+        return "\(blok.doel) W: gemiddeld \(getal) W. \(blok.isGoed ? "Goed" : "Niet goed")."
     }
 }
 
