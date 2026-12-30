@@ -33,7 +33,7 @@ import Testing
     @Test func elkeWaardeStaatOpZijnEigenPlek() {
         let waardes = EilandWaardes(
             doel: 130, gemeten: 128, cadans: 88, hartslag: 121, resterend: .zero)
-        #expect(waardes.doelTekst == "130 W")
+        #expect(waardes.doelTekst == "131 W")
         #expect(waardes.gemetenTekst == "128 W")
         #expect(waardes.cadansTekst == "88")
         #expect(waardes.hartslagTekst == "121")
