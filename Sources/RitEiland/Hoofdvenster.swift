@@ -3,49 +3,104 @@ import SwiftUI
 
 /// De lijst met trainingen. Kies er een en klik op Start.
 struct Hoofdvenster: View {
+    enum Keuze: Hashable {
+        case meegeleverd(Int)
+        /// De naam van het bestand.
+        case eigen(String)
+        case test
+    }
+
     let rijder: Rijder
-    @State var gekozen: Int?
+    let ontwerpen: Ontwerpenlijst
+    @State var gekozen: Keuze?
+    @State private var bewerking: Bewerking?
+    @State private var teVerwijderen: Ontwerpmap.Bewaard?
 
     var body: some View {
         HStack(spacing: 0) {
-            lijst.frame(width: 250)
+            VStack(spacing: 0) {
+                lijst
+                Divider()
+                Button("Nieuwe training…", systemImage: "plus") {
+                    bewerking = Bewerking(ontwerp: .nieuw, bestand: nil)
+                }
+                .keyboardShortcut("n")
+                .disabled(rijder.isBezig)
+                .padding(10)
+            }
+            .frame(width: 250)
             Divider()
             detail.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 720, minHeight: 440)
+        // Zolang dit venster open is, sluit macOS het hoofdvenster en de app
+        // niet. Een halve training gaat dus niet per ongeluk verloren.
+        .sheet(item: $bewerking) { bewerking in
+            Trainingmaker(
+                bewerking: bewerking, ftp: rijder.ftp,
+                grenzen: rijder.apparatuur.instellingen.grenzen
+            ) { ontwerp in
+                gekozen = .eigen(try ontwerpen.bewaar(ontwerp, als: bewerking.bestand))
+            }
+        }
+        .alert(
+            "“\(teVerwijderen?.ontwerp.naam ?? "")” verwijderen?",
+            isPresented: .init(
+                get: { teVerwijderen != nil }, set: { if !$0 { teVerwijderen = nil } }),
+            presenting: teVerwijderen
+        ) { bewaard in
+            Button("Verwijder", role: .destructive) {
+                ontwerpen.verwijder(bewaard.bestand)
+            }
+            Button("Annuleer", role: .cancel) {}
+        } message: { _ in
+            Text("De training gaat naar de prullenmand.")
+        }
+        .alert(
+            "Verwijderen is niet gelukt",
+            isPresented: .init(
+                get: { ontwerpen.verwijderfout != nil },
+                set: { if !$0 { ontwerpen.verwijderfout = nil } })
+        ) {
+        } message: {
+            Text(ontwerpen.verwijderfout ?? "")
+        }
     }
 
     private var lijst: some View {
         List(selection: $gekozen) {
-            Section("Trainingen") {
-                ForEach(Array(rijder.map.trainingen.enumerated()), id: \.offset) { _, training in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(training.naam)
-                        Text(training.samenvatting(ftp: rijder.ftp))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+            if !ontwerpen.bewaard.isEmpty {
+                Section("Eigen trainingen") {
+                    ForEach(ontwerpen.bewaard) { bewaard in
+                        regel(bewaard.ontwerp.training).tag(Keuze.eigen(bewaard.bestand))
                     }
-                    .padding(.vertical, 2)
+                }
+            }
+            if !ontwerpen.mislukt.isEmpty {
+                Section("Eigen, niet te lezen") {
+                    ForEach(ontwerpen.mislukt, id: \.bestand) { mislukt in
+                        VStack(alignment: .leading, spacing: 2) {
+                            regel(mislukt)
+                            Button("Toon in Finder") { ontwerpen.toonInFinder(mislukt.bestand) }
+                                .buttonStyle(.link)
+                                .font(.caption)
+                        }
+                        .selectionDisabled()
+                    }
+                }
+            }
+            Section("Trainingen") {
+                ForEach(Array(rijder.map.trainingen.enumerated()), id: \.offset) { nummer, training in
+                    regel(training).tag(Keuze.meegeleverd(nummer))
                 }
             }
             Section("Controle") {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(rijder.trainertest.naam)
-                    Text(rijder.trainertest.samenvatting(ftp: rijder.ftp))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.vertical, 2)
-                .tag(plekVanTest)
+                regel(rijder.trainertest).tag(Keuze.test)
             }
             if !rijder.map.mislukt.isEmpty {
                 Section("Niet te lezen") {
                     ForEach(rijder.map.mislukt, id: \.bestand) { mislukt in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(mislukt.bestand)
-                            Text(mislukt.reden).font(.caption).foregroundStyle(.secondary)
-                        }
-                        .selectionDisabled()
+                        regel(mislukt).selectionDisabled()
                     }
                 }
             }
@@ -53,22 +108,51 @@ struct Hoofdvenster: View {
         .disabled(rijder.isBezig)
     }
 
-    /// De trainertest staat na alle trainingen.
-    private var plekVanTest: Int { rijder.map.trainingen.count }
+    private func regel(_ training: Training) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(training.naam)
+            Text(training.samenvatting(ftp: rijder.ftp))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func regel(_ mislukt: Trainingenmap.Mislukt) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(mislukt.bestand)
+            Text(mislukt.reden).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var eigenKeuze: Ontwerpmap.Bewaard? {
+        guard case .eigen(let bestand) = gekozen else { return nil }
+        return ontwerpen.bewaard.first { $0.bestand == bestand }
+    }
 
     private var keuze: Training? {
-        guard let gekozen else { return nil }
-        if gekozen == plekVanTest { return rijder.trainertest }
-        return rijder.map.trainingen.indices.contains(gekozen)
-            ? rijder.map.trainingen[gekozen] : nil
+        switch gekozen {
+        case nil: nil
+        case .test: rijder.trainertest
+        case .eigen: eigenKeuze?.ontwerp.training
+        case .meegeleverd(let nummer):
+            rijder.map.trainingen.indices.contains(nummer) ? rijder.map.trainingen[nummer] : nil
+        }
     }
 
     @ViewBuilder private var detail: some View {
         if let training = rijder.training {
             Ritpaneel(rijder: rijder, training: training)
         } else if let keuze {
-            Trainingpaneel(rijder: rijder, training: keuze)
-        } else if rijder.map.trainingen.isEmpty {
+            Trainingpaneel(rijder: rijder, training: keuze) {
+                if let eigen = eigenKeuze {
+                    Button("Wijzig…", systemImage: "pencil") {
+                        bewerking = Bewerking(ontwerp: eigen.ontwerp, bestand: eigen.bestand)
+                    }
+                    Button("Verwijder…", systemImage: "trash") { teVerwijderen = eigen }
+                }
+            }
+        } else if rijder.map.trainingen.isEmpty, ontwerpen.bewaard.isEmpty {
             ContentUnavailableView(
                 "Geen trainingen gevonden", systemImage: "bicycle",
                 description: Text("Installeer de app met ./install. Dan komen ze mee."))
@@ -80,9 +164,11 @@ struct Hoofdvenster: View {
     }
 }
 
-private struct Trainingpaneel: View {
+private struct Trainingpaneel<Knoppen: View>: View {
     let rijder: Rijder
     let training: Training
+    /// Extra knoppen naast Start.
+    @ViewBuilder let knoppen: Knoppen
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -96,6 +182,7 @@ private struct Trainingpaneel: View {
             HStack {
                 if let melding = rijder.melding { Text(melding) }
                 Spacer()
+                knoppen
                 Button("Start", systemImage: "play.fill") { rijder.start(training) }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
@@ -219,24 +306,39 @@ private struct Uitslagregels: View {
     }
 }
 
-/// De blokken als staven: breder is langer, hoger is zwaarder.
+/// De blokken als staven: breder is langer, hoger is zwaarder. Een opbouw loopt schuin.
 struct Blokkengrafiek: View {
     let training: Training
     let ftp: Int
     /// Leeg als de training niet rijdt.
     let verstreken: Duration?
+    var hoogte: CGFloat = 140
 
     var body: some View {
-        let watts = training.blokken.map { $0.watt(ftp: ftp) }
-        let hoogste = CGFloat(watts.max() ?? 1)
+        let watts = training.blokken.map { ($0.watt(ftp: ftp), $0.eindwatt(ftp: ftp)) }
+        let hoogste = CGFloat(watts.map { max($0.0, $0.1) }.max() ?? 1)
         Canvas { context, maat in
             var x: CGFloat = 0
-            for (blok, watt) in zip(training.blokken, watts) {
+            for (blok, (begin, eind)) in zip(training.blokken, watts) {
                 let breedte = maat.width * (blok.duur / training.duur)
-                let hoogte = maat.height * CGFloat(watt) / hoogste
-                let staaf = CGRect(
-                    x: x, y: maat.height - hoogte, width: max(1, breedte - 2), height: hoogte)
-                context.fill(Path(roundedRect: staaf, cornerRadius: 3), with: .color(.orange))
+                let rechts = x + max(1, breedte - 2)
+                let top = { (watt: Int) in maat.height * CGFloat(watt) / hoogste }
+                var staaf = Path()
+                if begin == eind {
+                    staaf.addRoundedRect(
+                        in: CGRect(
+                            x: x, y: maat.height - top(begin), width: rechts - x,
+                            height: top(begin)),
+                        cornerSize: CGSize(width: 3, height: 3))
+                } else {
+                    staaf.addLines([
+                        CGPoint(x: x, y: maat.height),
+                        CGPoint(x: x, y: maat.height - top(begin)),
+                        CGPoint(x: rechts, y: maat.height - top(eind)),
+                        CGPoint(x: rechts, y: maat.height),
+                    ])
+                }
+                context.fill(staaf, with: .color(.orange))
                 x += breedte
             }
             if let verstreken {
@@ -250,7 +352,7 @@ struct Blokkengrafiek: View {
                     with: .color(.primary))
             }
         }
-        .frame(height: 140)
+        .frame(height: hoogte)
         .accessibilityLabel("Blokken van \(training.naam)")
         .accessibilityValue(training.samenvatting(ftp: ftp))
     }

@@ -174,7 +174,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         try await wachtTot { radio.doelen == [100] }
 
         var doelenBijSluiten: [[Int]] = []
-        let regelaar = Appregelaar(rijder: rijder) { doelenBijSluiten.append(radio.doelen) }
+        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen()) { doelenBijSluiten.append(radio.doelen) }
         #expect(regelaar.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
         #expect(regelaar.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
         try await wachtTot { !doelenBijSluiten.isEmpty }
@@ -193,41 +193,12 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         try await wachtTot { radio.doelen == [100] }
         radio.gedraagJe(.zwijgt)
         var gesloten = false
-        let regelaar = Appregelaar(rijder: rijder, wachttijd: .milliseconds(100)) { gesloten = true }
+        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen(), wachttijd: .milliseconds(100)) { gesloten = true }
         _ = regelaar.applicationShouldTerminate(NSApplication.shared)
         try await wachtTot { gesloten }
     }
 
     // MARK: Uiterlijk
-
-    /// Tekent een venster zonder het te tonen, en bewaart het in `uitvoer/`.
-    private func teken(_ inhoud: some View, maat: NSSize, als naam: String) throws {
-        _ = NSApplication.shared
-        let venster = NSWindow(
-            contentRect: NSRect(origin: .zero, size: maat), styleMask: [.titled],
-            backing: .buffered, defer: false)
-        venster.isReleasedWhenClosed = false
-        let vlak = NSHostingView(
-            rootView: inhoud.background(Color(nsColor: .windowBackgroundColor)))
-        venster.contentView = vlak
-        vlak.layoutSubtreeIfNeeded()
-        RunLoop.main.run(until: .now.addingTimeInterval(0.2))
-        let beeld = try #require(vlak.bitmapImageRepForCachingDisplay(in: vlak.bounds))
-        vlak.cacheDisplay(in: vlak.bounds, to: beeld)
-        // Meer dan één kleur: er staat echt iets.
-        var kleuren: Set<String> = []
-        for x in stride(from: 0, to: beeld.pixelsWide, by: 7) {
-            for y in stride(from: 0, to: beeld.pixelsHigh, by: 7) {
-                kleuren.insert("\(beeld.colorAt(x: x, y: y) as Any)")
-            }
-        }
-        #expect(kleuren.count > 5)
-        let map = URL(filePath: #filePath).deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().appending(path: "uitvoer")
-        try FileManager.default.createDirectory(at: map, withIntermediateDirectories: true)
-        try #require(beeld.representation(using: .png, properties: [:]))
-            .write(to: map.appending(path: "\(naam).png"))
-    }
 
     @Test func afbeeldingenVanDeVensters() async throws {
         let maat = NSSize(width: 500, height: 430)
@@ -246,7 +217,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
             Instellingenvenster(rijder: rijder), maat: maat, als: "instellingen")
         met.stopMetZoeken()
         try teken(
-            Hoofdvenster(rijder: rijder, gekozen: 0), maat: NSSize(width: 760, height: 480),
+            Hoofdvenster(rijder: rijder, ontwerpen: geenOntwerpen(), gekozen: .test), maat: NSSize(width: 760, height: 480),
             als: "hoofdvenster-trainertest")
     }
 }
