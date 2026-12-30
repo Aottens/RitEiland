@@ -23,7 +23,7 @@ Lees eerst [STATUS.md](STATUS.md) voor de stand en [docs/PITCH.md](docs/PITCH.md
 
 ## Zo werk je
 
-1. Elke stap uit `docs/PITCH.md` krijgt een eigen sessie. Zo blijft de context klein. Begin na een stap dus niet zelf aan de volgende.
+1. Elke stap uit `docs/PITCH.md` krijgt een eigen sessie. Zo blijft de context klein. Begin de volgende stap dus niet in dezelfde sessie.
 2. Eén onderwerp per branch en per PR.
 3. `./check` slaagt voordat je pusht.
 4. Laat een aparte agent de wijziging nakijken en los de fouten op.
