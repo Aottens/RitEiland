@@ -13,6 +13,13 @@ private let kort: FtmsTrainer.Limieten = {
     return limieten
 }()
 
+/// Met de gewone tijd om aan te sluiten, voor een trage computer.
+private let kortAntwoord: FtmsTrainer.Limieten = {
+    var limieten = kort
+    limieten.aansluiten = .seconds(15)
+    return limieten
+}()
+
 /// Wacht hoogstens 10 seconden.
 private func wacht(tot klopt: () async -> Bool) async throws {
     for _ in 0..<1000 {
@@ -53,7 +60,7 @@ private func wacht(tot klopt: () async -> Bool) async throws {
 
     @Test func zwijgendeTrainerHoudtDeAppNietVast() async throws {
         let radio = Proefradio()
-        let trainer = FtmsTrainer(radio: radio, limieten: kort)
+        let trainer = FtmsTrainer(radio: radio, limieten: kortAntwoord)
         try await trainer.verbind()
         radio.gedraagJe(.zwijgt)
         await #expect(throws: Trainerfout.geenAntwoord) {
@@ -84,6 +91,31 @@ private func wacht(tot klopt: () async -> Bool) async throws {
         #expect(radio.opdrachten.suffix(3) == [[0x00], [0x07], [0x05, 100, 0]])
     }
 
+    @Test func zonderStartKrijgtDeTrainerTochHetDoel() async throws {
+        let radio = Proefradio()
+        let trainer = FtmsTrainer(radio: radio)
+        try await trainer.verbind()
+        radio.gedraagJe(.zonderStart)
+        try await trainer.stelDoelIn(Doelvermogen(80))
+        #expect(radio.doelen == [80])
+    }
+
+    /// Het rustdoel mag niet als aangekomen tellen door een antwoord op een ouder doel.
+    @Test func eenLaatAntwoordBevestigtGeenAnderDoel() async throws {
+        let radio = Proefradio()
+        let trainer = FtmsTrainer(radio: radio)
+        try await trainer.verbind()
+        try await trainer.stelDoelIn(Doelvermogen(140))
+        radio.gedraagJe(.neemtNietAan)
+        await #expect(throws: Trainerfout.geweigerd) {
+            try await trainer.stelDoelIn(Doelvermogen(50))
+        }
+        radio.gedraagJe(.gewoon)
+        try await trainer.stelDoelIn(Doelvermogen(50))
+        // Na een mislukt doel vraagt de app opnieuw om de besturing.
+        #expect(radio.opdrachten.suffix(3) == [[0x00], [0x07], [0x05, 50, 0]])
+    }
+
     /// "Mislukt" op Start betekent dat de trainer al gestart was.
     @Test func alGestartIsGeenFout() async throws {
         let (berichten, meld) = AsyncStream<Radiobericht>.makeStream()
@@ -93,6 +125,7 @@ private func wacht(tot klopt: () async -> Bool) async throws {
             func sluitAan() { meld.yield(.aangesloten(functies: nil)) }
             func schrijf(_ opdracht: Data) {
                 let code = opdracht[0]
+                meld.yield(.geschreven)
                 // Eerst een oud antwoord op iets anders: dat telt niet.
                 meld.yield(.antwoord(Data([0x80, 0x11, 0x04])))
                 meld.yield(.antwoord(Data([0x80, code, code == 0x07 ? 0x04 : 0x01])))
@@ -107,7 +140,8 @@ private func wacht(tot klopt: () async -> Bool) async throws {
     @Test func verbindtVanzelfOpnieuw() async throws {
         let radio = Proefradio()
         let trainer = FtmsTrainer(radio: radio, limieten: kort)
-        try await trainer.verbind()
+        await trainer.houdVerbonden()
+        try await wacht { await trainer.isVerbonden }
         let sessie = await trainer.sessie
         radio.valWeg()
         try await wacht { await !trainer.isVerbonden }
@@ -117,12 +151,13 @@ private func wacht(tot klopt: () async -> Bool) async throws {
         radio.komTerug()
         try await wacht { await trainer.isVerbonden }
         #expect(await trainer.sessie > sessie)
-        #expect(radio.keren == 2)
+        // Liep een poging net af toen hij terugkwam, dan is er nog een keer verbonden.
+        #expect(radio.keren >= 2)
     }
 
     @Test func naVerbrekenVerbindtHijNietMeer() async throws {
         let radio = Proefradio()
-        let trainer = FtmsTrainer(radio: radio, limieten: kort)
+        let trainer = FtmsTrainer(radio: radio, limieten: kortAntwoord)
         try await trainer.verbind()
         await trainer.verbreek()
         try await Task.sleep(for: .milliseconds(200))

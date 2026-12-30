@@ -11,8 +11,7 @@ struct RitEilandApp: App {
             Hoofdvenster(rijder: regelaar.rijder)
         }
         Settings {
-            Instellingenvenster(
-                apparatuur: regelaar.rijder.apparatuur, isBezig: regelaar.rijder.isBezig)
+            Instellingenvenster(rijder: regelaar.rijder)
         }
     }
 }

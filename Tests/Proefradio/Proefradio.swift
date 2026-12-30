@@ -15,6 +15,10 @@ public final class Proefradio: Trainerradio {
         case zwijgt
         /// Een andere app heeft de besturing.
         case weigert
+        /// Kent de opdracht Start niet.
+        case zonderStart
+        /// Is nog bezig met de vorige opdracht.
+        case neemtNietAan
     }
 
     private struct Stand {
@@ -84,6 +88,13 @@ public final class Proefradio: Trainerradio {
                 meld.yield(.nietGeschreven)
                 return
             }
+            if stand.gedrag == .neemtNietAan {
+                // Een laat antwoord op het vorige doel, en daarna de weigering.
+                antwoord(0x05, .gelukt)
+                meld.yield(.nietGeschreven)
+                return
+            }
+            meld.yield(.geschreven)
             let bytes = [UInt8](opdracht)
             stand.opdrachten.append(bytes)
             switch stand.gedrag {
@@ -91,13 +102,15 @@ public final class Proefradio: Trainerradio {
             case .weigert:
                 antwoord(bytes[0], .geenBesturing)
                 return
-            case .gewoon: break
+            case .gewoon, .zonderStart, .neemtNietAan: break
             }
             if bytes == [0x00] {
                 stand.bestuurd = true
                 antwoord(0x00, .gelukt)
             } else if !stand.bestuurd {
                 antwoord(bytes[0], .geenBesturing)
+            } else if bytes == [0x07], stand.gedrag == .zonderStart {
+                antwoord(0x07, .onbekendeOpdracht)
             } else if bytes == [0x07] {
                 antwoord(0x07, .gelukt)
             } else if bytes.count == 3, bytes[0] == 0x05 {

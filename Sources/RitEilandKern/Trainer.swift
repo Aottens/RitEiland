@@ -37,7 +37,7 @@ public enum Trainerfout: Error, Equatable, Sendable {
                 + "Is het een Kickr Core? Werk dan de firmware bij met de Wahoo-app."
         case .geenAntwoord: "De trainer antwoordt niet."
         case .geweigerd:
-            "De trainer weigert het doel. Sluit andere apps die de trainer aansturen."
+            "De trainer neemt het doel niet aan. Stuurt een andere app de trainer aan? Sluit die dan."
         }
     }
 }

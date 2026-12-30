@@ -8,6 +8,8 @@ public enum Radiobericht: Equatable, Sendable {
     case mislukt(Trainerfout)
     /// Een bestaande verbinding is weg.
     case verbroken
+    /// De trainer heeft een opdracht ontvangen. Het antwoord komt apart.
+    case geschreven
     /// De trainer nam een opdracht niet aan. Er komt dan geen antwoord.
     case nietGeschreven
     case antwoord(Data)

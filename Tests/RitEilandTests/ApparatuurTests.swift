@@ -233,19 +233,18 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         let maat = NSSize(width: 500, height: 430)
         let zonder = proefapparatuur()
         try teken(
-            Instellingenvenster(apparatuur: zonder, isBezig: false), maat: maat,
+            Instellingenvenster(rijder: Rijder(map: leeg, apparatuur: zonder)), maat: maat,
             als: "instellingen-geen-trainer")
 
         let ander = GevondenTrainer(id: UUID(), naam: "KICKR CORE 5678")
         let met = proefapparatuur(zoeker: Proefzoeker(berichten: [.gevonden(kickr), .gevonden(ander)]))
+        let rijder = Rijder(map: leeg, apparatuur: met)
         met.kies(kickr)
         met.zoek()
         try await wachtTot { met.toestand == .verbonden && met.gevonden.count == 2 }
         try teken(
-            Instellingenvenster(apparatuur: met, isBezig: false), maat: maat, als: "instellingen")
+            Instellingenvenster(rijder: rijder), maat: maat, als: "instellingen")
         met.stopMetZoeken()
-
-        let rijder = Rijder(map: leeg, apparatuur: met)
         try teken(
             Hoofdvenster(rijder: rijder, gekozen: 0), maat: NSSize(width: 760, height: 480),
             als: "hoofdvenster-trainertest")

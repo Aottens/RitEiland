@@ -3,12 +3,17 @@ import SwiftUI
 
 /// Trainer, FTP, stapgrootte en maximum. Elke wijziging is meteen bewaard.
 struct Instellingenvenster: View {
-    @Bindable var apparatuur: Apparatuur
-    let isBezig: Bool
+    let rijder: Rijder
+    @Bindable private var apparatuur: Apparatuur
+
+    init(rijder: Rijder) {
+        self.rijder = rijder
+        apparatuur = rijder.apparatuur
+    }
 
     var body: some View {
         Form {
-            if isBezig {
+            if rijder.isBezig {
                 Label(
                     "Er loopt een rit. Stop die om iets te wijzigen.", systemImage: "lock.fill")
             }
@@ -16,7 +21,7 @@ struct Instellingenvenster: View {
                 trainer
                 rijden
             }
-            .disabled(isBezig)
+            .disabled(rijder.isBezig)
         }
         .formStyle(.grouped)
         .frame(width: 500, height: 430)

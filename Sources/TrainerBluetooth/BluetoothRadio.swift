@@ -14,6 +14,9 @@ public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
     private var centrale: CBCentralManager?
     private var wilAansluiten = false
     private var isAangesloten = false
+    /// De vorige verbinding wordt nog verbroken. Pas daarna begint een nieuwe,
+    /// anders lijkt die melding over de nieuwe verbinding te gaan.
+    private var wachtOpVerbreken = false
     private var apparaat: CBPeripheral?
     private var bediening: CBCharacteristic?
     private var functies: Data?
@@ -75,6 +78,7 @@ public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
             if let fout = fout(bij: centrale.state) { geefOp(fout) }
             return
         }
+        guard !wachtOpVerbreken else { return }
         if let bekend = centrale.retrievePeripherals(withIdentifiers: [id]).first {
             verbind(bekend, via: centrale)
         } else {
@@ -101,6 +105,7 @@ public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
         // Zonder Bluetooth is er niets meer om te stoppen of te verbreken.
         guard let centrale, centrale.state == .poweredOn else { return }
         centrale.stopScan()
+        wachtOpVerbreken = was?.state == .connected
         if let was { centrale.cancelPeripheralConnection(was) }
     }
 
@@ -131,7 +136,10 @@ public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
 
 extension BluetoothRadio: CBCentralManagerDelegate {
     public func centralManagerDidUpdateState(_ centrale: CBCentralManager) {
-        if centrale.state != .poweredOn { vergeet() }
+        if centrale.state != .poweredOn {
+            wachtOpVerbreken = false
+            vergeet()
+        }
         if wilAansluiten { ga(met: centrale) }
     }
 
@@ -160,6 +168,11 @@ extension BluetoothRadio: CBCentralManagerDelegate {
         _ centrale: CBCentralManager, didDisconnectPeripheral weg: CBPeripheral,
         error: (any Error)?
     ) {
+        if wachtOpVerbreken, weg.identifier == id {
+            wachtOpVerbreken = false
+            if wilAansluiten { ga(met: centrale) }
+            return
+        }
         guard weg === apparaat else { return }
         if isAangesloten { vergeet() } else { geefOp(.onbereikbaar) }
     }
@@ -192,6 +205,11 @@ extension BluetoothRadio: CBPeripheralDelegate {
         error: (any Error)?
     ) {
         guard apparaat === self.apparaat else { return }
+        // Een storing zegt niets over wat de trainer kan. Cycling Power is een extraatje.
+        if error != nil, dienst.uuid == Dienst.fiets {
+            geefOp(.onbereikbaar)
+            return
+        }
         for kenmerk in dienst.characteristics ?? [] {
             // Eerst aanmelden voor antwoorden: zonder dat weigert de trainer
             // elke opdracht (FTMS 4.16.3).
@@ -243,7 +261,8 @@ extension BluetoothRadio: CBPeripheralDelegate {
     public func peripheral(
         _ apparaat: CBPeripheral, didWriteValueFor kenmerk: CBCharacteristic, error: (any Error)?
     ) {
-        if apparaat === self.apparaat, error != nil { meld.yield(.nietGeschreven) }
+        guard apparaat === self.apparaat else { return }
+        meld.yield(error == nil ? .geschreven : .nietGeschreven)
     }
 
     /// De trainer heeft zijn diensten veranderd. Opnieuw verbinden leest ze opnieuw.

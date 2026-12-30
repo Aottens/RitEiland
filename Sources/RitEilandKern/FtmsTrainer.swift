@@ -10,8 +10,8 @@ public enum Trainertoestand: Equatable, Sendable {
 
 /// Een trainer die via FTMS het doel volgt.
 ///
-/// Vraagt pas om de besturing bij het eerste doel. Zolang er geen rit is,
-/// kan een andere app de trainer dus gewoon gebruiken.
+/// Vraagt pas om de besturing bij het eerste doel. Alleen verbinden neemt de
+/// trainer dus niet over van een andere app.
 public actor FtmsTrainer: Trainer {
     public struct Limieten: Sendable {
         /// Zo lang mag aansluiten duren, inclusief zoeken.
@@ -44,12 +44,22 @@ public actor FtmsTrainer: Trainer {
     private var wachtenden: [Int: CheckedContinuation<Uitkomst, Never>] = [:]
 
     private var heeftBesturing = false
-    private var lopend: (nummer: Int, code: UInt8, klaar: CheckedContinuation<Antwoord, Never>)?
+    private var lopend: Lopend?
     private var isBezig = false
     private var rij: [CheckedContinuation<Void, Never>] = []
     private var laatsteNummer = 0
 
     private typealias Antwoord = Result<Trainerantwoord.Uitkomst, Trainerfout>
+
+    /// Een opdracht is pas klaar als hij ontvangen is én er een antwoord is. Anders
+    /// kan een laat antwoord op het vorige doel tellen voor een doel dat niet aankwam.
+    private struct Lopend {
+        let nummer: Int
+        let code: UInt8
+        let klaar: CheckedContinuation<Antwoord, Never>
+        var isGeschreven = false
+        var uitkomst: Trainerantwoord.Uitkomst?
+    }
 
     private var vermogenFtms: Waarde?
     private var cadansFtms: Waarde?
@@ -190,16 +200,25 @@ public actor FtmsTrainer: Trainer {
             guard isVerbonden else { return }
             raakKwijt()
             if wilVerbonden { houdVerbonden() }
+        case .geschreven:
+            lopend?.isGeschreven = true
+            rondAfAlsCompleet()
         case .nietGeschreven:
             rondAf(.failure(.geweigerd))
         case .antwoord(let data):
             // Een laat antwoord op een eerdere opdracht telt niet.
             guard let antwoord = Trainerantwoord(data), antwoord.code == lopend?.code else { return }
-            rondAf(.success(antwoord.uitkomst))
+            lopend?.uitkomst = antwoord.uitkomst
+            rondAfAlsCompleet()
         case .status(let data):
             guard isVerbonden, Ftms.isBesturingKwijt(data) else { return }
             heeftBesturing = false
-            sessie += 1
+            // Niet meteen terugpakken: een andere app die dat ook doet, zou de
+            // trainer heen en weer laten springen.
+            Task {
+                try? await Task.sleep(for: limieten.tussenPogingen)
+                sessie += 1
+            }
         case .fietsdata(let data):
             guard let data = Fietsdata(data) else { return }
             let nu = tijd()
@@ -252,25 +271,28 @@ public actor FtmsTrainer: Trainer {
             try await stuur(.vraagBesturing)
             heeftBesturing = true
             do {
-                // "Mislukt" betekent hier dat hij al gestart was (FTMS 4.16.2.22).
-                try await stuur(.start, ookGoed: .mislukt)
-            } catch {
-                heeftBesturing = false
-                throw error
+                try await stuur(.start)
+            } catch where isVerbonden && heeftBesturing {
+                // Geen reden om te stoppen. "Mislukt" betekent dat hij al gestart
+                // was (FTMS 4.16.2.22), en verder telt alleen of het doel lukt.
             }
         }
-        try await stuur(.doel(doel))
+        do {
+            try await stuur(.doel(doel))
+        } catch {
+            // De volgende poging begint weer bij het vragen om besturing.
+            heeftBesturing = false
+            throw error
+        }
     }
 
-    private func stuur(
-        _ opdracht: Traineropdracht, ookGoed: Trainerantwoord.Uitkomst = .gelukt
-    ) async throws(Trainerfout) {
+    private func stuur(_ opdracht: Traineropdracht) async throws(Trainerfout) {
         guard isVerbonden else { throw .nietVerbonden }
         laatsteNummer += 1
         let nummer = laatsteNummer
         // Loopt door als de rit is gestopt: het rustdoel moet dan nog aankomen.
         let antwoord = await withCheckedContinuation { klaar in
-            lopend = (nummer, opdracht.code, klaar)
+            lopend = Lopend(nummer: nummer, code: opdracht.code, klaar: klaar)
             radio.schrijf(opdracht.bericht)
             Task {
                 try? await Task.sleep(for: limieten.opdracht)
@@ -279,7 +301,13 @@ public actor FtmsTrainer: Trainer {
         }
         let uitkomst = try antwoord.get()
         if uitkomst == .geenBesturing { heeftBesturing = false }
-        guard uitkomst == .gelukt || uitkomst == ookGoed else { throw .geweigerd }
+        guard uitkomst == .gelukt else { throw .geweigerd }
+    }
+
+    private func rondAfAlsCompleet() {
+        if let lopend, lopend.isGeschreven, let uitkomst = lopend.uitkomst {
+            rondAf(.success(uitkomst))
+        }
     }
 
     private func rondAf(_ antwoord: Antwoord) {
