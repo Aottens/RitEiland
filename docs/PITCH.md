@@ -55,7 +55,7 @@ In erg-modus houdt de trainer het vermogen vast, dus een andere versnelling maak
 | Hartslag valt weg | Training loopt door, streepje in het eiland |
 | App crasht | Elke seconde is al opgeslagen, de .fit is daarna nog te maken |
 
-Deze waardes zijn startwaardes en moeten instelbaar zijn. De app stuurt nooit een doel buiten 40 tot 250 W, ook niet na schakelen.
+Deze waardes zijn startwaardes en moeten instelbaar zijn. De app stuurt nooit een doel onder 40 W of boven het ingestelde maximum, ook niet na schakelen. Het maximum begint op 600 W en is instelbaar tot 1000 W.
 
 ## Twee Macs
 

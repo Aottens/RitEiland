@@ -32,7 +32,7 @@ Lees eerst [STATUS.md](STATUS.md) voor de stand en [docs/PITCH.md](docs/PITCH.md
 
 - Deze repo is openbaar. Nooit persoonlijke gegevens, sleutels, certificaten of de privéversie van de pitch erin. Dat geldt ook voor commits en PR-teksten. Gebruik het noreply-adres van GitHub.
 - Zeg nooit dat iets op de Kickr of rond de echte uitsparing werkt voordat de eigenaar het heeft getest. Wel goed: "nagebootst getest".
-- Stuur nooit een doel buiten 40 tot 250 W. Gebruik altijd `Doelvermogen`.
+- Stuur nooit een doel buiten de ingestelde grenzen. Die beginnen op 40 tot 600 W en gaan nooit onder 40 of boven 1000 W. Gebruik altijd `Doelvermogen`.
 - De maat van de echte uitsparing komt van macOS, nooit uit de code.
 - Tijd komt uit een klok, nooit uit het tellen van tikken.
 - Geen `.xcodeproj`. Geen externe pakketten.
