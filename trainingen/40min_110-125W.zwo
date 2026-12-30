@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<workout_file>
+  <author>Coach</author>
+  <name>40min 110-125W</name>
+  <description>Rustig fietsen, 3x (8 min 110 W + 2 min 125 W). FTP 195 W.</description>
+  <sportType>bike</sportType>
+  <tags/>
+  <workout>
+    <SteadyState Duration="120" Power="0.4103" Cadence="88"/>
+    <SteadyState Duration="180" Power="0.5128" Cadence="88"/>
+    <SteadyState Duration="480" Power="0.5641" Cadence="88"/>
+    <SteadyState Duration="120" Power="0.6410" Cadence="88"/>
+    <SteadyState Duration="480" Power="0.5641" Cadence="88"/>
+    <SteadyState Duration="120" Power="0.6410" Cadence="88"/>
+    <SteadyState Duration="480" Power="0.5641" Cadence="88"/>
+    <SteadyState Duration="120" Power="0.6410" Cadence="88"/>
+    <SteadyState Duration="180" Power="0.5128" Cadence="88"/>
+    <SteadyState Duration="120" Power="0.4103" Cadence="88"/>
+  </workout>
+</workout_file>
