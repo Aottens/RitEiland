@@ -31,7 +31,8 @@ uitvoer=.build/testuitvoer.txt
 swift test --skip-build "${opties[@]}" 2>&1 | tee "$uitvoer"
 # Een overgeslagen test telt bij Swift mee als geslaagd. Hier niet.
 if grep -E '(Test|Suite) .* (skipped|was cancelled)' "$uitvoer"; then fout "er zijn tests overgeslagen"; fi
-# Nul tests is geen goede uitslag.
+# Nul tests is geen goede uitslag, ook niet in één van de testdoelen.
+if grep -E 'Test run with 0 tests' "$uitvoer"; then fout "een testdoel heeft geen tests"; fi
 grep -qE 'Test run with [1-9][0-9]* tests? .*passed' "$uitvoer" || fout "er zijn geen geslaagde tests gevonden"
 
 echo "CHECK: GOED"
