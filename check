@@ -1,0 +1,37 @@
+#!/bin/bash
+# Bouwt en test alles. Geeft 0 als alles goed is, en anders niet 0.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+fout() { echo "FOUT: $*" >&2; exit 1; }
+trap 'code=$?; [ $code -eq 0 ] || echo "CHECK: FOUT (code $code)" >&2' EXIT
+
+echo "== Gereedschap"
+xcodebuild -version
+swift --version
+
+echo "== Regels"
+[ -z "$(git ls-files '*.xcodeproj/*' '*.xcworkspace/*')" ] || fout "er staat een Xcode-project in de repo"
+pakket=$(swift package dump-package)
+jq -e '(.dependencies | length == 0) and all(.targets[]; .type != "binary")' <<<"$pakket" >/dev/null \
+    || fout "Package.swift gebruikt een extern pakket"
+# De kern mag alleen Foundation gebruiken: geen vensters en geen Bluetooth.
+soort='(struct|class|enum|protocol|typealias|func|let|var)'
+vreemd=$(find Sources/RitEilandKern -name '*.swift' -exec sed 's|"[^"]*"||g; s|//.*||' {} + \
+    | grep -oE "(^|[[:space:];])import[[:space:]]+($soort[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*" \
+    | awk '{ print $NF }' | grep -vx Foundation | sort -u) || true
+[ -z "$vreemd" ] || fout "RitEilandKern mag alleen Foundation importeren, niet:" $vreemd
+
+echo "== Bouwen (waarschuwingen tellen als fout)"
+opties=(-Xswiftc -warnings-as-errors)
+swift build --build-tests "${opties[@]}"
+
+echo "== Testen"
+uitvoer=.build/testuitvoer.txt
+swift test --skip-build "${opties[@]}" 2>&1 | tee "$uitvoer"
+# Een overgeslagen test telt bij Swift mee als geslaagd. Hier niet.
+if grep -E '(Test|Suite) .* (skipped|was cancelled)' "$uitvoer"; then fout "er zijn tests overgeslagen"; fi
+# Nul tests is geen goede uitslag.
+grep -qE 'Test run with [1-9][0-9]* tests? .*passed' "$uitvoer" || fout "er zijn geen geslaagde tests gevonden"
+
+echo "CHECK: GOED"
