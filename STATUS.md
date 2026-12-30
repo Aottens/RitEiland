@@ -35,6 +35,8 @@ Neem dit mee in stap 3, want dan is er een echte trainer:
 
 - Stopt de app tijdens een rit (Command + Q), dan krijgt de trainer nog geen rustdoel.
 - Valt de trainer kort weg tussen twee metingen, dan stuurt de app het doel niet opnieuw. Verder herstel hoort bij stap 6.
+- Een nieuwe rit wacht tot de vorige klaar is met de trainer. Antwoordt de trainer niet, dan begint de rit niet. Elke opdracht aan de trainer heeft dus een tijdslimiet nodig.
+- Een klik op Pauze tijdens dat wachten doet niets: de rit begint gewoon.
 
 ## Wacht op de eigenaar
 
