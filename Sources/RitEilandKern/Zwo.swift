@@ -6,6 +6,9 @@ public enum Zwofout: Error, Equatable, LocalizedError {
     /// Een soort blok dat de app nog niet kent, zoals een opbouw.
     case onbekendBlok(String)
     case ongeldigBlok(nummer: Int, veld: String)
+    /// De lengte van de blokken staat in meters in plaats van seconden.
+    case inAfstand
+    case meerDanEenTraining
 
     public var errorDescription: String? {
         switch self {
@@ -13,6 +16,8 @@ public enum Zwofout: Error, Equatable, LocalizedError {
         case .geenBlokken: "Er staan geen blokken in."
         case .onbekendBlok(let soort): "Het blok \(soort) kan de app nog niet rijden."
         case .ongeldigBlok(let nummer, let veld): "Blok \(nummer) heeft een ongeldige \(veld)."
+        case .inAfstand: "De blokken staan in meters. De app kan alleen tijd rijden."
+        case .meerDanEenTraining: "Er staat meer dan één training in."
         }
     }
 }
@@ -29,6 +34,10 @@ public enum Zwo {
         let gelukt = parser.parse()
         if let fout = lezer.fout { throw fout }
         guard gelukt, lezer.isTraining else { throw .geenLeesbaarBestand }
+        if lezer.duursoort.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "distance" {
+            throw .inAfstand
+        }
+        guard lezer.trainingen <= 1 else { throw .meerDanEenTraining }
         guard !lezer.blokken.isEmpty else { throw .geenBlokken }
         return Training(
             naam: lezer.naam.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -40,6 +49,8 @@ public enum Zwo {
 private final class Lezer: NSObject, XMLParserDelegate {
     var naam = ""
     var beschrijving = ""
+    var duursoort = ""
+    var trainingen = 0
     var blokken: [Blok] = []
     var isTraining = false
     var fout: Zwofout?
@@ -50,6 +61,7 @@ private final class Lezer: NSObject, XMLParserDelegate {
         qualifiedName: String?, attributes: [String: String]
     ) {
         if pad.isEmpty { isTraining = element == "workout_file" }
+        if pad == ["workout_file"], element == "workout" { trainingen += 1 }
         if pad == ["workout_file", "workout"] {
             do throws(Zwofout) {
                 blokken.append(try blok(element, attributes))
@@ -71,6 +83,7 @@ private final class Lezer: NSObject, XMLParserDelegate {
     func parser(_ parser: XMLParser, foundCharacters tekst: String) {
         if pad == ["workout_file", "name"] { naam += tekst }
         if pad == ["workout_file", "description"] { beschrijving += tekst }
+        if pad == ["workout_file", "durationType"] { duursoort += tekst }
     }
 
     private func blok(_ soort: String, _ velden: [String: String]) throws(Zwofout) -> Blok {
@@ -81,7 +94,9 @@ private final class Lezer: NSObject, XMLParserDelegate {
         else { throw .ongeldigBlok(nummer: nummer, veld: "duur") }
         guard let deel = velden["Power"].flatMap(Double.init), deel > 0, deel <= 10
         else { throw .ongeldigBlok(nummer: nummer, veld: "Power") }
-        return Blok(
-            duur: .seconds(duur), deelVanFTP: deel, cadans: velden["Cadence"].flatMap(Int.init))
+        // Cadans is alleen een advies. Een rare waarde telt als geen advies.
+        let cadans = velden["Cadence"].flatMap(Double.init)
+            .flatMap { (1...250).contains($0) ? Int($0.rounded()) : nil }
+        return Blok(duur: .seconds(duur), deelVanFTP: deel, cadans: cadans)
     }
 }

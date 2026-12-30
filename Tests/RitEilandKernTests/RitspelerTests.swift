@@ -33,14 +33,18 @@ private actor Beelden {
         return (speler, luisteraar, trainer)
     }
 
-    /// Elke training rijdt helemaal uit. De langste, 80 minuten, duurt
-    /// ongeveer 4 seconden echte tijd.
+    /// Elke training rijdt helemaal uit, met de stap van de echte app.
     @Test(.timeLimit(.minutes(1)), arguments: EigenTraining.alle)
     func trainingLooptHelemaalDoor(eigen: EigenTraining) async throws {
-        let (speler, luisteraar, _) = opstelling(try eigen.lees(), factor: 1200)
+        let klok = Sprongklok()
+        let luisteraar = Meeluisteraar(NagebootsteTrainer(tijd: { klok.sindsBegin }))
+        let speler = Ritspeler(
+            rit: Rit(training: try eigen.lees(), ftp: 195), trainer: luisteraar, klok: klok)
         let beelden = Beelden()
 
-        try await speler.speel(stap: .seconds(2)) { await beelden.erbij($0) }
+        try await speler.speel { await beelden.erbij($0) }
+
+        #expect(klok.sindsBegin == .seconds(eigen.minuten * 60))
 
         // Elk blok kreeg één keer zijn doel, in volgorde, en daarna rust.
         #expect(await luisteraar.doelen == eigen.blokken.map(\.watt) + [50])

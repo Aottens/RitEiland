@@ -19,7 +19,7 @@ public struct Blok: Equatable, Sendable {
 }
 
 public struct Training: Equatable, Sendable {
-    public let naam: String
+    public internal(set) var naam: String
     public let beschrijving: String
     public let blokken: [Blok]
 

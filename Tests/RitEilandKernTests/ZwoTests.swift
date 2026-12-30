@@ -54,6 +54,22 @@ import Testing
         }
     }
 
+    @Test func afstandEnTweeTrainingenZijnEenFout() {
+        let tekst = String(decoding: bestand("<SteadyState Duration=\"60\" Power=\"0.5\"/>"), as: UTF8.self)
+        let afstand = tekst.replacing("<workout>", with: "<durationType>distance</durationType><workout>")
+        #expect(throws: Zwofout.inAfstand) { try Zwo.lees(Data(afstand.utf8)) }
+        let dubbel = tekst.replacing(
+            "</workout>", with: "</workout><workout><SteadyState Duration=\"60\" Power=\"1\"/></workout>")
+        #expect(throws: Zwofout.meerDanEenTraining) { try Zwo.lees(Data(dubbel.utf8)) }
+    }
+
+    @Test(arguments: [("88.0", 88), ("0", nil), ("1e99", nil), ("nan", nil), ("x", nil)])
+    func cadans(tekst: String, verwacht: Int?) throws {
+        let training = try Zwo.lees(
+            bestand("<SteadyState Duration=\"60\" Power=\"0.5\" Cadence=\"\(tekst)\"/>"))
+        #expect(training.blokken.first?.cadans == verwacht)
+    }
+
     @Test func geenTraining() {
         #expect(throws: Zwofout.geenBlokken) { try Zwo.lees(bestand("")) }
         #expect(throws: Zwofout.geenLeesbaarBestand) { try Zwo.lees(Data("hallo".utf8)) }
@@ -71,11 +87,13 @@ import Testing
         defer { try? FileManager.default.removeItem(at: map) }
         let goed = bestand("<SteadyState Duration=\"60\" Power=\"0.5\"/>")
         try goed.write(to: map.appending(path: "goed.zwo"))
+        try Data(String(decoding: goed, as: UTF8.self).replacing(" Proef &amp; meer ", with: "").utf8)
+            .write(to: map.appending(path: "zonder naam.zwo"))
         try Data("kapot".utf8).write(to: map.appending(path: "kapot.zwo"))
         try Data("iets anders".utf8).write(to: map.appending(path: "lees.txt"))
 
         let inhoud = Trainingenmap(map)
-        #expect(inhoud.trainingen.count == 1)
+        #expect(inhoud.trainingen.map(\.naam) == ["Proef & meer", "zonder naam"])
         #expect(inhoud.mislukt.map(\.bestand) == ["kapot.zwo"])
         #expect(inhoud.mislukt.map(\.reden) == ["Dit is geen leesbaar .zwo-bestand."])
         #expect(Trainingenmap(map.appending(path: "bestaat-niet")).trainingen.isEmpty)

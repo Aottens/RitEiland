@@ -26,19 +26,22 @@ final class Rijder {
     /// Zo kan een oude rit die nog afloopt een nieuwe niet storen.
     @ObservationIgnored private var ritnummer = 0
     @ObservationIgnored private var activiteit: (any NSObjectProtocol)?
-    @ObservationIgnored private(set) lazy var venster = EilandVenster(
-        stand: stand,
-        acties: EilandActies(
-            lichter: { [unowned self] in lichter() },
-            zwaarder: { [unowned self] in zwaarder() },
-            pauzeOfVerder: { [unowned self] in pauzeOfVerder() },
-            stop: { [unowned self] in stop() }))
-
+    /// Wat de knoppen in het eiland doen.
+    @ObservationIgnored private(set) lazy var acties = EilandActies(
+        lichter: { [unowned self] in lichter() },
+        zwaarder: { [unowned self] in zwaarder() },
+        pauzeOfVerder: { [unowned self] in pauzeOfVerder() },
+        stop: { [unowned self] in stop() })
+    @ObservationIgnored private(set) lazy var venster = EilandVenster(stand: stand, acties: acties)
     /// Zo lang blijft het eiland na de laatste seconde staan, met "klaar".
-    static let nabeeld = Duration.seconds(10)
+    @ObservationIgnored private let nabeeld: Duration
 
-    init(map: Trainingenmap, maakTrainer: @escaping @MainActor () -> any Trainer = Rijder.nagebootst) {
+    init(
+        map: Trainingenmap, nabeeld: Duration = .seconds(10),
+        maakTrainer: @escaping @MainActor () -> any Trainer = { Rijder.nagebootst() }
+    ) {
         self.map = map
+        self.nabeeld = nabeeld
         self.maakTrainer = maakTrainer
     }
 
@@ -65,10 +68,14 @@ final class Rijder {
         // of gaat het scherm uit tijdens de rit.
         activiteit = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiated, .idleDisplaySleepDisabled], reason: "Er loopt een rit")
-        taak = Task { [weak self, klok] in
+        // De vorige rit zet de trainer nog op het rustdoel. Zonder wachten kan
+        // dat na het eerste doel van deze rit aankomen.
+        let vorige = taak
+        taak = Task { [weak self, klok, nabeeld] in
+            await vorige?.value
             do {
                 try await speler.speel { [weak self] beeld in await self?.toon(beeld, van: nummer) }
-                if !Task.isCancelled { try? await klok.sleep(for: Self.nabeeld) }
+                if !Task.isCancelled { try? await klok.sleep(for: nabeeld) }
                 self?.rondAf(nummer, melding: "Klaar: \(training.naam)")
             } catch {
                 self?.rondAf(nummer, melding: "De trainer is niet te vinden.")
@@ -112,7 +119,6 @@ final class Rijder {
         training = nil
         beeld = nil
         speler = nil
-        taak = nil
         if let activiteit { ProcessInfo.processInfo.endActivity(activiteit) }
         activiteit = nil
     }

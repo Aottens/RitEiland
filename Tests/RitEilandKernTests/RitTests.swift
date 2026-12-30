@@ -83,6 +83,16 @@ import Testing
         #expect(rit.stand(op: na(0)).doel.watt == 150)
     }
 
+    @Test func schakelenWerktOokAlsElkBlokBovenDeGrensLigt() {
+        var rit = rit(grenzen: Vermogensgrenzen(laagste: 40, hoogste: 70))
+        rit.start(op: na(0))
+        #expect(rit.stand(op: na(0)).doel.watt == 70)
+        rit.zwaarder()
+        #expect(rit.verschil == 0)
+        for _ in 0..<4 { rit.lichter() }
+        #expect(rit.stand(op: na(0)).doel.watt == 60)
+    }
+
     @Test func zonderBlokkenMeteenKlaar() {
         var rit = Rit<ContinuousClock.Instant>(training: Training(naam: "Leeg", blokken: []), ftp: 200)
         rit.start(op: na(0))

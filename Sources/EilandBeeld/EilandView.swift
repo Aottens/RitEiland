@@ -4,10 +4,10 @@ import SwiftUI
 /// Wat er gebeurt bij een klik in het opengeklapte eiland.
 @MainActor
 public struct EilandActies {
-    let lichter: () -> Void
-    let zwaarder: () -> Void
-    let pauzeOfVerder: () -> Void
-    let stop: () -> Void
+    public let lichter: () -> Void
+    public let zwaarder: () -> Void
+    public let pauzeOfVerder: () -> Void
+    public let stop: () -> Void
 
     public init(
         lichter: @escaping () -> Void, zwaarder: @escaping () -> Void,

@@ -46,17 +46,18 @@ public struct Rit<Moment: InstantProtocol>: Sendable where Moment.Duration == Du
     public mutating func start(op nu: Moment) { stopwatch.start(op: nu) }
     public mutating func pauzeer(op nu: Moment) { stopwatch.pauzeer(op: nu) }
 
-    public mutating func zwaarder() { schakel(schakelstap) }
-    public mutating func lichter() { schakel(-schakelstap) }
-
-    /// Verder schakelen heeft geen zin als elk blok al tegen de grens zit.
-    private mutating func schakel(_ stap: Int) {
-        let nieuw = verschil + stap
-        let heeftZin = training.blokken.contains {
-            let watt = $0.watt(ftp: ftp) + nieuw
-            return doel(watt).watt == watt
+    /// Doet niets meer als elk blok al op de hoogste grens zit of erboven.
+    public mutating func zwaarder() {
+        if training.blokken.contains(where: { $0.watt(ftp: ftp) + verschil < grenzen.hoogste }) {
+            verschil += schakelstap
         }
-        if heeftZin { verschil = nieuw }
+    }
+
+    /// Doet niets meer als elk blok al op de laagste grens zit of eronder.
+    public mutating func lichter() {
+        if training.blokken.contains(where: { $0.watt(ftp: ftp) + verschil > grenzen.laagste }) {
+            verschil -= schakelstap
+        }
     }
 
     private func doel(_ watt: Int) -> Doelvermogen { Doelvermogen(watt, grenzen: grenzen) }

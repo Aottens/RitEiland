@@ -50,6 +50,7 @@ plutil -lint -s "$bundel/Contents/Info.plist"
 echo "== Ondertekenen"
 codesign --force --sign "$identiteit" "$bundel"
 codesign --verify --strict "$bundel"
+diff -r trainingen "$bundel/Contents/Resources/trainingen" || fout "de trainingen in de app kloppen niet"
 
 if [ "$proef" = ja ]; then
     echo "PROEF: GOED. Niets geïnstalleerd en niet met je certificaat ondertekend."

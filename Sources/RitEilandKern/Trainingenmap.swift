@@ -21,7 +21,11 @@ public struct Trainingenmap: Sendable {
             $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending
         }) where bestand.pathExtension.lowercased() == "zwo" {
             do {
-                trainingen.append(try Zwo.lees(Data(contentsOf: bestand)))
+                var training = try Zwo.lees(Data(contentsOf: bestand))
+                if training.naam.isEmpty {
+                    training.naam = bestand.deletingPathExtension().lastPathComponent
+                }
+                trainingen.append(training)
             } catch {
                 mislukt.append(
                     Mislukt(bestand: bestand.lastPathComponent, reden: error.localizedDescription))

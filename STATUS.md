@@ -31,6 +31,11 @@ Stap 2, nagebootst getest:
 
 Niets. Stap 3 is de volgende: het instellingenvenster en de trainer aansturen.
 
+Neem dit mee in stap 3, want dan is er een echte trainer:
+
+- Stopt de app tijdens een rit (Command + Q), dan krijgt de trainer nog geen rustdoel.
+- Valt de trainer kort weg tussen twee metingen, dan stuurt de app het doel niet opnieuw. Verder herstel hoort bij stap 6.
+
 ## Wacht op de eigenaar
 
 Stap 1 testen op de MacBook:
