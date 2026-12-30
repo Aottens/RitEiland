@@ -28,6 +28,9 @@ public struct EilandWaardes: Equatable, Sendable {
         doel: 130, gemeten: 128, cadans: 88, hartslag: 121,
         resterend: .seconds(245), verschil: 10)
 
+    /// Alleen na het laatste blok is er geen tijd meer over.
+    public var isKlaar: Bool { resterend <= .zero }
+
     public var doelTekst: String { "\(doel) W" }
     public var gemetenTekst: String { gemeten.map { "\($0) W" } ?? Self.onbekend }
     public var cadansTekst: String { cadans.map(String.init) ?? Self.onbekend }

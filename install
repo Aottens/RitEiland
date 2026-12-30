@@ -43,11 +43,15 @@ rm -rf "$bundel"
 mkdir -p "$bundel/Contents/MacOS"
 cp App/Info.plist "$bundel/Contents/Info.plist"
 cp "$map/$naam" "$bundel/Contents/MacOS/$naam"
+mkdir -p "$bundel/Contents/Resources/trainingen"
+cp trainingen/*.zwo "$bundel/Contents/Resources/trainingen/"
 plutil -lint -s "$bundel/Contents/Info.plist"
 
 echo "== Ondertekenen"
 codesign --force --sign "$identiteit" "$bundel"
 codesign --verify --strict "$bundel"
+# Finder zet soms een verborgen bestand in de map. Dat telt niet mee.
+diff -r -x ".*" trainingen "$bundel/Contents/Resources/trainingen" || fout "de trainingen in de app kloppen niet"
 
 if [ "$proef" = ja ]; then
     echo "PROEF: GOED. Niets geïnstalleerd en niet met je certificaat ondertekend."

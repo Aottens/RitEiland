@@ -16,6 +16,9 @@ let package = Package(
             name: "RitEiland", dependencies: ["RitEilandKern", "EilandBeeld", "EilandVenster"]),
         // Slaat het eiland op als PNG.
         .executableTarget(name: "eiland-png", dependencies: ["RitEilandKern", "EilandBeeld"]),
+        .testTarget(
+            name: "RitEilandTests",
+            dependencies: ["RitEiland", "RitEilandKern", "EilandBeeld", "EilandVenster"]),
         .testTarget(name: "RitEilandKernTests", dependencies: ["RitEilandKern"]),
         .testTarget(name: "EilandBeeldTests", dependencies: ["RitEilandKern", "EilandBeeld"]),
         .testTarget(

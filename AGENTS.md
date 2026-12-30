@@ -15,10 +15,10 @@ Lees eerst [STATUS.md](STATUS.md) voor de stand en [docs/PITCH.md](docs/PITCH.md
 
 ## Opbouw
 
-- `Sources/RitEilandKern`: de regels van de app. Alleen Foundation, geen vensters en geen Bluetooth. Hier zitten ook de versnelde klok en de nagebootste trainer.
+- `Sources/RitEilandKern`: de regels van de app. Alleen Foundation, geen vensters en geen Bluetooth. Hier zitten ook het inlezen van .zwo, de trainingsklok (`Rit`), de versnelde klok en de nagebootste trainer.
 - `Sources/EilandBeeld`: het uiterlijk van het eiland, zonder venster.
 - `Sources/EilandVenster`: het zwevende venster om het eiland heen. Pakt nooit de focus.
-- `Sources/RitEiland`: de app zelf. Zo dun mogelijk.
+- `Sources/RitEiland`: de app zelf, met het hoofdvenster. Zo dun mogelijk. `Rijder` verbindt de vensters met een rit.
 - `trainingen/`: 10 .zwo-bestanden. Niet aanpassen.
 
 ## Zo werk je

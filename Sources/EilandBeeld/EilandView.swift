@@ -4,10 +4,10 @@ import SwiftUI
 /// Wat er gebeurt bij een klik in het opengeklapte eiland.
 @MainActor
 public struct EilandActies {
-    let lichter: () -> Void
-    let zwaarder: () -> Void
-    let pauzeOfVerder: () -> Void
-    let stop: () -> Void
+    public let lichter: () -> Void
+    public let zwaarder: () -> Void
+    public let pauzeOfVerder: () -> Void
+    public let stop: () -> Void
 
     public init(
         lichter: @escaping () -> Void, zwaarder: @escaping () -> Void,
@@ -89,7 +89,9 @@ public struct EilandView: View {
             HStack(spacing: 0) {
                 Waarde(naam: "cadans", tekst: waardes.cadansTekst, schaal: schaal)
                 Waarde(naam: "hartslag", tekst: waardes.hartslagTekst, schaal: schaal)
-                Waarde(naam: "resterend", tekst: waardes.resterendTekst, schaal: schaal)
+                Waarde(
+                    naam: waardes.isKlaar ? "klaar" : "resterend", tekst: waardes.resterendTekst,
+                    naamValtOp: waardes.isKlaar, schaal: schaal)
             }
             .frame(width: Self.breedtePerKant)
         }

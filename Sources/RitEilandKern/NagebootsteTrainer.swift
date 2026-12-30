@@ -5,8 +5,9 @@ import Foundation
 /// Dit is een eenvoudig model en geen meting van een echte trainer. Hoe snel
 /// een Kickr Core reageert, en wat hij na wegvallen onthoudt, is niet bekend.
 ///
-/// De tijd loopt alleen door `verstrijk`. Zo geeft dezelfde test altijd
-/// dezelfde uitkomst, ook op een drukke computer.
+/// Zonder `tijd` loopt de tijd alleen door `verstrijk`. Zo geeft dezelfde
+/// test altijd dezelfde uitkomst, ook op een drukke computer. Met `tijd`
+/// houdt de trainer zelf een klok bij.
 public actor NagebootsteTrainer: Trainer {
     public private(set) var isVerbonden = false
     /// Het laatst ontvangen doel. Na wegvallen leeg: de app moet het opnieuw sturen.
@@ -17,12 +18,21 @@ public actor NagebootsteTrainer: Trainer {
     private var vermogen = 0.0
     private let trapcadans: Int
     private let reactietijd: Duration
+    private let tijd: (@Sendable () -> Duration)?
+    private var bijgewerktTot: Duration
 
-    /// - Parameter reactietijd: na deze tijd is 63% van het verschil met het doel weg.
-    public init(trapcadans: Int = 88, reactietijd: Duration = .seconds(2)) {
+    /// - Parameters:
+    ///   - reactietijd: na deze tijd is 63% van het verschil met het doel weg.
+    ///   - tijd: geeft de verstreken tijd van een klok.
+    public init(
+        trapcadans: Int = 88, reactietijd: Duration = .seconds(2),
+        tijd: (@Sendable () -> Duration)? = nil
+    ) {
         precondition(reactietijd > .zero, "reactietijd moet groter zijn dan 0")
         self.trapcadans = trapcadans
         self.reactietijd = reactietijd
+        self.tijd = tijd
+        self.bijgewerktTot = tijd?() ?? .zero
     }
 
     // MARK: Wat de app gebruikt
@@ -33,11 +43,13 @@ public actor NagebootsteTrainer: Trainer {
     }
 
     public func stelDoelIn(_ doel: Doelvermogen) throws(Trainerfout) {
+        volgKlok()
         guard isVerbonden else { throw .nietVerbonden }
         self.doel = doel
     }
 
     public func meet() throws(Trainerfout) -> Meting {
+        volgKlok()
         guard isVerbonden else { throw .nietVerbonden }
         return Meting(vermogen: Int(vermogen.rounded()), cadans: trapt ? trapcadans : 0)
     }
@@ -45,16 +57,19 @@ public actor NagebootsteTrainer: Trainer {
     // MARK: Wat een test kan laten gebeuren
 
     public func stopMetTrappen() {
+        volgKlok()
         trapt = false
         vermogen = 0
     }
 
     public func gaTrappen() {
+        volgKlok()
         trapt = true
     }
 
     /// De verbinding valt weg en opnieuw verbinden lukt niet, tot `komTerug`.
     public func valWeg() {
+        volgKlok()
         isBereikbaar = false
         isVerbonden = false
         doel = nil
@@ -63,6 +78,12 @@ public actor NagebootsteTrainer: Trainer {
     /// De trainer is weer te vinden. De app moet nog wel zelf verbinden.
     public func komTerug() {
         isBereikbaar = true
+    }
+
+    private func volgKlok() {
+        guard let nu = tijd?() else { return }
+        verstrijk(nu - bijgewerktTot)
+        bijgewerktTot = nu
     }
 
     /// Laat de tijd in het model verstrijken.
