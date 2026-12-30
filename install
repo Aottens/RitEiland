@@ -1,0 +1,77 @@
+#!/bin/bash
+# Bouwt RitEiland en zet de app in /Applications, ondertekend met je eigen certificaat.
+#
+#   ./install           bouwen, ondertekenen en installeren
+#   ./install --proef   alleen bouwen en controleren; installeert niets
+#
+# Eenmalig nodig: een certificaat met de naam "RitEiland". Zie docs/INSTALLEREN.md.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+naam="RitEiland"
+doel="/Applications/$naam.app"
+bundel=".build/app/$naam.app"
+
+fout() { echo "FOUT: $*" >&2; exit 1; }
+
+proef=nee
+case "$#:${1:-}" in
+    0:) ;;
+    1:--proef) proef=ja ;;
+    *) fout "gebruik: ./install of ./install --proef" ;;
+esac
+
+if [ "$proef" = ja ]; then
+    identiteit="-"
+else
+    # Kies op vingerafdruk, zodat er nooit twijfel is welk certificaat het is.
+    gevonden=$(security find-identity -p codesigning \
+        | sed -nE "s/^ *[0-9]+\) ([0-9A-F]{40}) \"$naam\".*/\1/p" | sort -u)
+    [ -n "$gevonden" ] || fout "geen certificaat \"$naam\" gevonden. Maak het eenmalig aan: zie docs/INSTALLEREN.md"
+    [ "$(wc -l <<<"$gevonden")" -eq 1 ] \
+        || fout "er zijn meer certificaten \"$naam\". Bewaar er één in Sleutelhangertoegang"
+    identiteit="$gevonden"
+    if pgrep -xq "$naam"; then fout "$naam is nog open. Stop de app en probeer het opnieuw"; fi
+fi
+
+echo "== Bouwen"
+swift build -c release --product "$naam"
+map=$(swift build -c release --product "$naam" --show-bin-path)
+
+echo "== App samenstellen"
+rm -rf "$bundel"
+mkdir -p "$bundel/Contents/MacOS"
+cp App/Info.plist "$bundel/Contents/Info.plist"
+cp "$map/$naam" "$bundel/Contents/MacOS/$naam"
+plutil -lint -s "$bundel/Contents/Info.plist"
+
+echo "== Ondertekenen"
+codesign --force --sign "$identiteit" "$bundel"
+codesign --verify --strict "$bundel"
+
+if [ "$proef" = ja ]; then
+    echo "PROEF: GOED. Niets geïnstalleerd en niet met je certificaat ondertekend."
+    exit 0
+fi
+
+echo "== Installeren"
+nieuw="$doel.nieuw"
+oud="$doel.oud"
+# Is een vorige keer halverwege afgebroken? Zet dan eerst de oude app terug.
+if [ -e "$oud" ] && [ ! -e "$doel" ]; then mv "$oud" "$doel"; fi
+rm -rf "$nieuw" "$oud"
+ditto "$bundel" "$nieuw"
+codesign --verify --strict "$nieuw" || fout "de nieuwe kopie klopt niet. De vorige versie is niet aangeraakt"
+
+# De oude app gaat pas weg als de nieuwe goed op zijn plek staat.
+if [ -e "$doel" ]; then mv "$doel" "$oud"; fi
+if ! mv "$nieuw" "$doel" || ! codesign --verify --strict "$doel"; then
+    rm -rf "$doel"
+    if [ -e "$oud" ]; then
+        mv "$oud" "$doel"
+        fout "installeren mislukt. De vorige versie staat weer op zijn plek"
+    fi
+    fout "installeren mislukt. Er was nog geen vorige versie"
+fi
+rm -rf "$oud" || echo "LET OP: $oud kon niet worden gewist. Gooi die zelf weg" >&2
+echo "KLAAR: $doel"
