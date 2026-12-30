@@ -35,6 +35,25 @@ Mijn 10 trainingen gebruiken alleen vaste blokken (`SteadyState`) van 80 tot 140
 
 Niet in de eerste versie: Strava, grafieken na de rit, hellingen, ANT+, iPhone.
 
+## Na de eerste versie: de saaiste route
+
+Zwift en Rouvy laten je altijd iets bijzonders rijden: een beroemde klim, de Dolomieten. RitEiland doet het omgekeerde. Na de rit zoekt de app vanzelf het minst interessante stuk land ter wereld dat bij de rit past, bijvoorbeeld 40 km vlak in Mongolië. Dat gaat mee naar Strava en Garmin. Het is een grap, maar wel een die ik wil hebben.
+
+- **Afstand:** de app schat snelheid en afstand uit het gemeten vermogen, op een vlakke weg.
+- **Keuze:** uit een meegeleverde lijst met echte, saaie wegen. Zo min mogelijk hoogtemeters, bochten en dorpen. Ik kies niets zelf.
+- **Past bij de rit:** een rustige duurrit gaat over de steppe, intervallen gaan heen en weer over dezelfde weg, een kort herstelritje gaat rond een parkeerplaats.
+- **Resultaat:** de route als GPS-lijn in de .fit, met een droge titel. Voorbeeld: "41,3 km Gobi. 4 hoogtemeters. Eén bocht."
+- **Eerlijk:** de rit staat altijd als virtuele rit in het bestand. Hij mag niet meetellen in klassementen van echte wegen.
+- **De meting blijft heel:** duur, vermogen, cadans en hartslag veranderen niet door de route.
+
+Volgorde, pas na stap 7:
+
+1. De route in de .fit, met de hand te importeren.
+2. Automatisch naar Strava. Eerst vragen, want dat koppelt een externe dienst.
+3. Automatisch naar Garmin, als dat kan voor een eigen app.
+
+Eerst uitzoeken: wat Strava en Garmin toestaan, of ze de rit als virtueel herkennen, en welke kaartgegevens in een openbare repo mogen.
+
 ## Vensters
 
 - **Hoofdvenster:** de lijst met trainingen. Kies er een en klik op Start.
