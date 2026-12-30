@@ -74,6 +74,7 @@ public struct Bouwblok: Codable, Equatable, Identifiable, Sendable {
     }
 
     /// Zet het vermogen om, zodat het blok ongeveer even zwaar blijft.
+    /// Past dat niet in het bereik, dan wordt het de dichtstbijzijnde waarde.
     public mutating func wissel(naar nieuw: Eenheid, ftp: Int) {
         guard nieuw != eenheid else { return }
         let zetOm = { (watt: Int) in
@@ -89,13 +90,15 @@ public struct Bouwblok: Codable, Equatable, Identifiable, Sendable {
     /// Als de trainer iets anders krijgt dan er in het blok staat.
     public func waarschuwing(ftp: Int, grenzen: Vermogensgrenzen) -> String? {
         let watts = [blok.watt(ftp: ftp), blok.eindwatt(ftp: ftp)]
+        var zinnen: [String] = []
         if let hoogste = watts.max(), hoogste > grenzen.hoogste {
-            return "\(hoogste) W is meer dan je maximum. De trainer krijgt \(grenzen.hoogste) W."
+            zinnen.append(
+                "\(hoogste) W is meer dan je maximum. De trainer krijgt \(grenzen.hoogste) W.")
         }
         if let laagste = watts.min(), laagste < grenzen.laagste {
-            return "\(laagste) W is te laag. De trainer krijgt \(grenzen.laagste) W."
+            zinnen.append("\(laagste) W is te laag. De trainer krijgt \(grenzen.laagste) W.")
         }
-        return nil
+        return zinnen.isEmpty ? nil : zinnen.joined(separator: " ")
     }
 
     var isGeldig: Bool {

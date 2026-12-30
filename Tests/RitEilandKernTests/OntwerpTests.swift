@@ -186,6 +186,8 @@ private actor Doelen: Trainer {
         #expect(tekst(150, .procent) == nil)
         #expect(tekst(151, .procent) == "302 W is meer dan je maximum. De trainer krijgt 300 W.")
         #expect(tekst(100, naar: 350, .watt) == "350 W is meer dan je maximum. De trainer krijgt 300 W.")
+        #expect(tekst(15, naar: 200, .procent) == "400 W is meer dan je maximum. De trainer krijgt 300 W. "
+            + "30 W is te laag. De trainer krijgt 40 W.")
         #expect(tekst(15, .procent) == "30 W is te laag. De trainer krijgt 40 W.")
     }
 

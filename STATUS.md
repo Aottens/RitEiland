@@ -43,7 +43,8 @@ Stap 4, nagebootst getest:
 
 - **Nieuwe training…** (Command + N) in het hoofdvenster: bouw een training uit blokken en herhalingen.
 - Per blok kies je de duur en het vermogen, in % van de FTP of in vaste watts. Een blok kan ook op- of aflopen.
-- Een blok boven het maximum of onder 40 W geeft een waarschuwing. De trainer krijgt dan de grens.
+- Komt een blok boven het maximum of onder 40 W, dan staat er een waarschuwing. De trainer krijgt dan de grens.
+- Een ongeldig getal wordt rood. Bewaren kan pas als het klopt.
 - Eigen trainingen staan bovenaan de lijst. Je kunt ze wijzigen en verwijderen. Verwijderd gaat naar de prullenmand.
 - Een training met herhalingen, % FTP, vaste watts en een opbouw is in de test bewaard, opnieuw geopend en helemaal gereden.
 - Mislukt het bewaren, dan blijft het oude bestand heel. Een onleesbaar bestand staat in de lijst met de reden.
@@ -84,7 +85,7 @@ Daarna wacht nog de test van stap 1:
 3. Beweeg de muis naar het eiland en klik 2 keer op Zwaarder. Goed is: er staat `+10 W` en de serie speelt gewoon door.
 4. Druk op de spatiebalk. Goed is: de serie pauzeert. De serie heeft dan de focus nog.
 
-En de test van stap 4. Die kan ook zonder Kickr en duurt 5 minuten:
+En de test van stap 4. Die duurt 5 minuten. Heb je al een Kickr gekozen, zet hem dan aan en trap mee. Zonder gekozen trainer loopt de rit op de nagebootste.
 
 1. Klik in het hoofdvenster op **Nieuwe training…** en geef hem de naam `Proef`.
 2. Zet het eerste blok op `1:00` en 50 % FTP. Goed is: ernaast staat `98 W` bij een FTP van 195 W.

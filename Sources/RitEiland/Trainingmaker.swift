@@ -41,6 +41,7 @@ struct Trainingmaker: View {
 
     @Environment(\.dismiss) private var sluit
     @State private var ontwerp: Ontwerp
+    @State private var invoerfout: String?
     @State private var bewaarfout: String?
     @State private var vraagtWeggooien = false
 
@@ -73,6 +74,7 @@ struct Trainingmaker: View {
             voet.padding(20)
         }
         .frame(minWidth: 700, minHeight: 560)
+        .onPreferenceChange(Invoerfout.self) { invoerfout = $0 }
         .interactiveDismissDisabled()
         .alert("Wijzigingen weggooien?", isPresented: $vraagtWeggooien) {
             Button("Gooi weg", role: .destructive) { sluit() }
@@ -113,11 +115,11 @@ struct Trainingmaker: View {
                         ]))
             }
             Spacer()
-            if let fout = ontwerp.fout {
-                Text(fout.localizedDescription).foregroundStyle(.secondary)
+            if let fout = invoerfout ?? ontwerp.fout?.localizedDescription {
+                Text(fout).foregroundStyle(.secondary)
             }
             Button("Annuleer", role: .cancel) {
-                if ontwerp == bewerking.ontwerp { sluit() } else { vraagtWeggooien = true }
+                if ontwerp == bewerking.ontwerp, invoerfout == nil { sluit() } else { vraagtWeggooien = true }
             }
             .keyboardShortcut(.cancelAction)
             Button("Bewaar") {
@@ -130,7 +132,7 @@ struct Trainingmaker: View {
             }
             .buttonStyle(.borderedProminent)
             .keyboardShortcut("s")
-            .disabled(ontwerp.fout != nil)
+            .disabled(invoerfout != nil || ontwerp.fout != nil)
         }
         .controlSize(.large)
     }
@@ -189,9 +191,7 @@ private struct Blokregel<Menu: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Invoerveld(
-                    naam: "Duur", waarde: $blok.seconden, breedte: 64,
-                    lees: { Duurtekst.lees($0).map(binnenDuur) }, schrijf: Duurtekst.schrijf)
+                Invoerveld.duur($blok.seconden)
                 Text("min").foregroundStyle(.secondary)
                 Invoerveld.getal("Vermogen", $blok.vermogen, bereik: blok.eenheid.bereik)
                     .padding(.leading, 12)
@@ -220,10 +220,6 @@ private struct Blokregel<Menu: View>: View {
                     .foregroundStyle(.orange)
             }
         }
-    }
-
-    private func binnenDuur(_ seconden: Int) -> Int {
-        min(max(seconden, Bouwblok.duurBereik.lowerBound), Bouwblok.duurBereik.upperBound)
     }
 
     private var watts: String {
@@ -278,27 +274,37 @@ private struct Regelmenu<Regel: Identifiable>: View {
     }
 }
 
+/// De melding van een veld met een ongeldige tekst. Zolang die er is, kan Bewaar niet.
+struct Invoerfout: PreferenceKey {
+    static let defaultValue: String? = nil
+    static func reduce(value: inout String?, nextValue: () -> String?) {
+        value = value ?? nextValue()
+    }
+}
+
 /// Een veld dat elke toets meteen verwerkt.
 ///
 /// Een klik op Bewaar haalt op de Mac de cursor niet uit een veld. Een gewoon
-/// getalveld geeft het getypte getal dan niet door.
+/// getalveld geeft het getypte getal dan niet door. Is de tekst ongeldig, dan
+/// blijft hij rood staan: stil iets anders bewaren mag nooit.
 struct Invoerveld: View {
     let naam: String
     @Binding var waarde: Int
+    let bereik: ClosedRange<Int>
     let breedte: CGFloat
-    /// Geeft een waarde die mag, of leeg als de tekst nog niets betekent.
+    /// Leeg als de tekst niets betekent.
     let lees: (String) -> Int?
     let schrijf: (Int) -> String
 
     @State private var tekst: String
-    @FocusState private var isActief: Bool
 
-    init(
-        naam: String, waarde: Binding<Int>, breedte: CGFloat, lees: @escaping (String) -> Int?,
-        schrijf: @escaping (Int) -> String
+    private init(
+        _ naam: String, _ waarde: Binding<Int>, bereik: ClosedRange<Int>, breedte: CGFloat,
+        lees: @escaping (String) -> Int?, schrijf: @escaping (Int) -> String
     ) {
         self.naam = naam
         _waarde = waarde
+        self.bereik = bereik
         self.breedte = breedte
         self.lees = lees
         self.schrijf = schrijf
@@ -309,12 +315,17 @@ struct Invoerveld: View {
         _ naam: String, _ waarde: Binding<Int>, bereik: ClosedRange<Int>
     ) -> Invoerveld {
         Invoerveld(
-            naam: naam, waarde: waarde, breedte: 52,
-            lees: {
-                Int($0.trimmingCharacters(in: .whitespaces))
-                    .map { min(max($0, bereik.lowerBound), bereik.upperBound) }
-            }, schrijf: { String($0) })
+            naam, waarde, bereik: bereik, breedte: 52,
+            lees: { Int($0.trimmingCharacters(in: .whitespaces)) }, schrijf: { String($0) })
     }
+
+    static func duur(_ waarde: Binding<Int>) -> Invoerveld {
+        Invoerveld(
+            "Duur", waarde, bereik: Bouwblok.duurBereik, breedte: 64, lees: Duurtekst.lees,
+            schrijf: Duurtekst.schrijf)
+    }
+
+    private var gelezen: Int? { lees(tekst).flatMap { bereik.contains($0) ? $0 : nil } }
 
     var body: some View {
         TextField(naam, text: $tekst)
@@ -322,15 +333,19 @@ struct Invoerveld: View {
             .multilineTextAlignment(.trailing)
             .textFieldStyle(.roundedBorder)
             .monospacedDigit()
+            .foregroundStyle(gelezen == nil ? .red : .primary)
             .frame(width: breedte)
-            .focused($isActief)
+            .preference(
+                key: Invoerfout.self,
+                value: gelezen == nil
+                    ? "\(naam): vul \(schrijf(bereik.lowerBound)) tot \(schrijf(bereik.upperBound)) in."
+                    : nil)
             .onChange(of: tekst) {
-                if let nieuw = lees(tekst), nieuw != waarde { waarde = nieuw }
+                if let gelezen, gelezen != waarde { waarde = gelezen }
             }
+            // Bijvoorbeeld na het wisselen van eenheid.
             .onChange(of: waarde) {
-                if lees(tekst) != waarde { tekst = schrijf(waarde) }
+                if gelezen != waarde { tekst = schrijf(waarde) }
             }
-            // Laat zien wat er echt is ingevuld, ook na een te hoog getal.
-            .onChange(of: isActief) { if !isActief { tekst = schrijf(waarde) } }
     }
 }
