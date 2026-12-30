@@ -1,0 +1,32 @@
+#!/bin/bash
+# Bouwt en test alles. Geeft 0 als alles goed is, en anders niet 0.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+fout() { echo "FOUT: $*" >&2; exit 1; }
+trap 'code=$?; [ $code -eq 0 ] || echo "CHECK: FOUT (code $code)" >&2' EXIT
+
+echo "== Gereedschap"
+xcodebuild -version
+swift --version
+
+echo "== Regels"
+[ -z "$(git ls-files '*.xcodeproj/*' '*.xcworkspace/*')" ] || fout "er staat een Xcode-project in de repo"
+if grep -n '\.package(' Package.swift; then fout "Package.swift gebruikt een extern pakket"; fi
+# De kern mag alleen Foundation gebruiken: geen vensters en geen Bluetooth.
+if grep -rnE '^[[:space:]]*(@[A-Za-z_]+(\([^)]*\))?[[:space:]]+|(public|package|internal|fileprivate|private)[[:space:]]+)*import[[:space:]]' Sources/RitEilandKern \
+    | grep -vE 'import[[:space:]]+Foundation[[:space:]]*$'; then
+    fout "RitEilandKern mag alleen Foundation importeren"
+fi
+
+echo "== Bouwen (waarschuwingen tellen als fout)"
+opties=(-Xswiftc -warnings-as-errors)
+swift build --build-tests "${opties[@]}"
+
+echo "== Testen"
+uitvoer=.build/testuitvoer.txt
+swift test --skip-build "${opties[@]}" 2>&1 | tee "$uitvoer"
+# Nul tests is geen goede uitslag.
+grep -qE 'Test run with [1-9][0-9]* tests? .*passed' "$uitvoer" || fout "er zijn geen geslaagde tests gevonden"
+
+echo "CHECK: GOED"
