@@ -9,7 +9,7 @@ Lees eerst [STATUS.md](STATUS.md) voor de stand en [docs/PITCH.md](docs/PITCH.md
 | Opdracht | Wat |
 |---|---|
 | `./check` | Bouwt en test alles. 0 is goed, al het andere is fout. |
-| `swift run eiland-png [bestand.png]` | Slaat het eiland met nep-uitsparing op. Standaard: `uitvoer/eiland.png`. |
+| `swift run eiland-png [--straks] [--pauze] [--open] [bestand.png]` | Slaat het eiland met nep-uitsparing op. Standaard: `uitvoer/eiland.png`. |
 | `./install --proef` | Bouwt de app en controleert de bundel. Installeert niets. |
 | `./install` | Bouwt, ondertekent en installeert. Alleen op de MacBook. Zie [docs/INSTALLEREN.md](docs/INSTALLEREN.md). |
 
@@ -17,6 +17,7 @@ Lees eerst [STATUS.md](STATUS.md) voor de stand en [docs/PITCH.md](docs/PITCH.md
 
 - `Sources/RitEilandKern`: de regels van de app. Alleen Foundation, geen vensters en geen Bluetooth. Hier zitten ook de versnelde klok en de nagebootste trainer.
 - `Sources/EilandBeeld`: het uiterlijk van het eiland, zonder venster.
+- `Sources/EilandVenster`: het zwevende venster om het eiland heen. Pakt nooit de focus.
 - `Sources/RitEiland`: de app zelf. Zo dun mogelijk.
 - `trainingen/`: 10 .zwo-bestanden. Niet aanpassen.
 

@@ -1,59 +1,98 @@
 import RitEilandKern
 import SwiftUI
 
-/// De maat van de camera-uitsparing, in punten.
-public struct Uitsparing: Equatable, Sendable {
-    public let breedte: CGFloat
-    public let hoogte: CGFloat
-    /// Een nep-uitsparing tekent zelf een camera, omdat het scherm er geen heeft.
-    public let isNep: Bool
+/// Wat er gebeurt bij een klik in het opengeklapte eiland.
+@MainActor
+public struct EilandActies {
+    let lichter: () -> Void
+    let zwaarder: () -> Void
+    let pauzeOfVerder: () -> Void
+    let stop: () -> Void
 
-    public init(breedte: CGFloat, hoogte: CGFloat, isNep: Bool) {
-        self.breedte = breedte
-        self.hoogte = hoogte
-        self.isNep = isNep
+    public init(
+        lichter: @escaping () -> Void, zwaarder: @escaping () -> Void,
+        pauzeOfVerder: @escaping () -> Void, stop: @escaping () -> Void
+    ) {
+        self.lichter = lichter
+        self.zwaarder = zwaarder
+        self.pauzeOfVerder = pauzeOfVerder
+        self.stop = stop
     }
 
-    /// Verzonnen maat voor schermen zonder uitsparing. De maat van een echte
-    /// uitsparing komt van macOS en hoort nooit in de code te staan.
-    public static let nep = Uitsparing(breedte: 180, hoogte: 34, isNep: true)
+    public static let geen = EilandActies(
+        lichter: {}, zwaarder: {}, pauzeOfVerder: {}, stop: {})
 }
 
 /// Het zwarte eiland: links en rechts waardes, in het midden niets.
+/// Opengeklapt staan er knoppen onder.
 public struct EilandView: View {
     let waardes: EilandWaardes
     let uitsparing: Uitsparing
+    let isOpen: Bool
+    let isPauze: Bool
+    let acties: EilandActies
 
-    public init(waardes: EilandWaardes, uitsparing: Uitsparing) {
+    public init(
+        waardes: EilandWaardes, uitsparing: Uitsparing,
+        isOpen: Bool = false, isPauze: Bool = false, acties: EilandActies = .geen
+    ) {
         self.waardes = waardes
         self.uitsparing = uitsparing
+        self.isOpen = isOpen
+        self.isPauze = isPauze
+        self.acties = acties
     }
 
     /// Beide kanten zijn even breed, zodat de camera precies in het midden zit.
-    static let breedtePerKant: CGFloat = 176
+    static let breedtePerKant: CGFloat = 190
+    static let hoogteKnoppen: CGFloat = 44
+
+    /// De maat van het hele eiland, ook te gebruiken voor het venster eromheen.
+    public static func maat(uitsparing: Uitsparing, isOpen: Bool) -> CGSize {
+        CGSize(
+            width: uitsparing.breedte + 2 * breedtePerKant,
+            height: uitsparing.hoogte + (isOpen ? hoogteKnoppen : 0))
+    }
 
     public var body: some View {
-        HStack(spacing: 0) {
+        let maat = Self.maat(uitsparing: uitsparing, isOpen: isOpen)
+        VStack(spacing: 0) {
+            balk.frame(height: uitsparing.hoogte)
+            if isOpen {
+                knoppen.frame(height: Self.hoogteKnoppen)
+            }
+        }
+        .frame(width: maat.width, height: maat.height)
+        .background(
+            .black,
+            in: UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12))
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var balk: some View {
+        // Bij een lage uitsparing krimpt de tekst mee, zodat alles erin past.
+        let schaal = min(1, uitsparing.hoogte / Uitsparing.nep.hoogte)
+        return HStack(spacing: 0) {
             HStack(spacing: 0) {
-                Waarde(naam: "doel", tekst: waardes.doelTekst, extra: waardes.verschilTekst)
-                Waarde(naam: "gemeten", tekst: waardes.gemetenTekst)
+                Waarde(
+                    naam: waardes.volgendTekst ?? "doel", tekst: waardes.doelTekst,
+                    extra: waardes.verschilTekst, naamValtOp: waardes.volgendTekst != nil,
+                    schaal: schaal)
+                Waarde(
+                    naam: isPauze ? "pauze" : "gemeten", tekst: waardes.gemetenTekst,
+                    naamValtOp: isPauze, schaal: schaal)
             }
             .frame(width: Self.breedtePerKant)
 
             midden.frame(width: uitsparing.breedte)
 
             HStack(spacing: 0) {
-                Waarde(naam: "cadans", tekst: waardes.cadansTekst)
-                Waarde(naam: "hartslag", tekst: waardes.hartslagTekst)
-                Waarde(naam: "resterend", tekst: waardes.resterendTekst)
+                Waarde(naam: "cadans", tekst: waardes.cadansTekst, schaal: schaal)
+                Waarde(naam: "hartslag", tekst: waardes.hartslagTekst, schaal: schaal)
+                Waarde(naam: "resterend", tekst: waardes.resterendTekst, schaal: schaal)
             }
             .frame(width: Self.breedtePerKant)
         }
-        .frame(height: uitsparing.hoogte)
-        .background(
-            .black,
-            in: UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12))
-        .environment(\.colorScheme, .dark)
     }
 
     @ViewBuilder private var midden: some View {
@@ -66,25 +105,55 @@ public struct EilandView: View {
             Color.clear
         }
     }
+
+    private var knoppen: some View {
+        HStack(spacing: 10) {
+            Button("Lichter", systemImage: "minus", action: acties.lichter)
+            Button("Zwaarder", systemImage: "plus", action: acties.zwaarder)
+            Button(
+                isPauze ? "Verder" : "Pauze", systemImage: isPauze ? "play.fill" : "pause.fill",
+                action: acties.pauzeOfVerder)
+            Button("Stop", systemImage: "stop.fill", action: acties.stop)
+        }
+        .buttonStyle(Eilandknop())
+        .padding(.horizontal, 12)
+    }
+}
+
+private struct Eilandknop: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.titleAndIcon)
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, minHeight: 28)
+            .background(Color(white: configuration.isPressed ? 0.42 : 0.22), in: Capsule())
+            .contentShape(Capsule())
+    }
 }
 
 private struct Waarde: View {
     let naam: String
     let tekst: String
     var extra: String?
+    var naamValtOp = false
+    let schaal: CGFloat
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 3) {
                 Text(tekst).foregroundStyle(.white)
                 if let extra {
-                    Text(extra).font(.system(size: 10, weight: .semibold)).foregroundStyle(.orange)
+                    Text(extra)
+                        .font(.system(size: 10 * schaal, weight: .semibold))
+                        .foregroundStyle(.orange)
                 }
             }
-            .font(.system(size: 14, weight: .semibold).monospacedDigit())
+            .font(.system(size: 14 * schaal, weight: .semibold).monospacedDigit())
             Text(naam)
-                .font(.system(size: 9))
-                .foregroundStyle(Color(white: 0.65))
+                .font(.system(size: 9 * schaal, weight: naamValtOp ? .semibold : .regular))
+                .foregroundStyle(naamValtOp ? .orange : Color(white: 0.65))
         }
         .lineLimit(1)
         .fixedSize()

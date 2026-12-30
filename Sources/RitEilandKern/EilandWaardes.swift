@@ -7,10 +7,12 @@ public struct EilandWaardes: Equatable, Sendable {
     public var resterend: Duration
     /// Verschil door schakelen, in watt.
     public var verschil: Int
+    /// Het doel van het volgende blok. Alleen gevuld vlak voor dat blok.
+    public var volgendDoel: Int?
 
     public init(
         doel: Int, gemeten: Int?, cadans: Int?, hartslag: Int?,
-        resterend: Duration, verschil: Int = 0
+        resterend: Duration, verschil: Int = 0, volgendDoel: Int? = nil
     ) {
         self.doel = doel
         self.gemeten = gemeten
@@ -18,6 +20,7 @@ public struct EilandWaardes: Equatable, Sendable {
         self.hartslag = hartslag
         self.resterend = resterend
         self.verschil = verschil
+        self.volgendDoel = volgendDoel
     }
 
     /// Verzonnen waardes, om het uiterlijk te bekijken.
@@ -35,6 +38,9 @@ public struct EilandWaardes: Equatable, Sendable {
         guard verschil != 0 else { return nil }
         return verschil > 0 ? "+\(verschil) W" : "-\(verschil.magnitude) W"
     }
+
+    /// Bijvoorbeeld "straks 145 W". Leeg als er nog geen nieuw blok aankomt.
+    public var volgendTekst: String? { volgendDoel.map { "straks \($0) W" } }
 
     /// Minuten en seconden, naar boven afgerond: "0:00" betekent echt klaar.
     public var resterendTekst: String {
