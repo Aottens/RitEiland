@@ -15,20 +15,28 @@ De basis:
 
 Stap 1, gebouwd maar nog niet goedgekeurd:
 
-- Het eiland zweeft bovenaan het scherm, met verzonnen waardes die bewegen.
+- Het eiland zweeft bovenaan het scherm.
 - 10 seconden voor een nieuw blok staat er `straks … W`.
 - Muis erop: het klapt open met Lichter, Zwaarder, Pauze en Stop.
 
+Stap 2, nagebootst getest:
+
+- Het hoofdvenster toont de 10 trainingen. Kies er een en klik op Start.
+- Alle 10 bestanden geven de juiste duur en wattages bij een FTP van 195 W.
+- Alle 10 trainingen lopen in de test helemaal door op de nagebootste trainer.
+- Pauze, Stop, Lichter en Zwaarder werken op de lopende rit. In pauze is het doel 50 W.
+- Een blok dat de app niet kent, geeft een melding. De training wordt dan niet geladen.
+
 ## Loopt nu
 
-Niets. Stap 2 is de volgende: trainingen inlezen, de trainingsklok en het hoofdvenster met de lijst.
+Niets. Stap 3 is de volgende: het instellingenvenster en de trainer aansturen.
 
 ## Wacht op de eigenaar
 
 Stap 1 testen op de MacBook:
 
 1. Maak eenmalig het certificaat en draai `./install`. Zie [docs/INSTALLEREN.md](docs/INSTALLEREN.md). Goed is: de laatste regel is `KLAAR: /Applications/RitEiland.app`.
-2. Open RitEiland. Goed is: het eiland sluit zonder kier aan op de camera-uitsparing, en geen enkele waarde valt achter de camera.
+2. Open RitEiland, kies `50min 120-135W` en klik op Start. Goed is: het eiland sluit zonder kier aan op de camera-uitsparing, en geen enkele waarde valt achter de camera.
 3. Start een serie, schermvullend, en kijk 10 minuten. Goed is: het eiland blijft de hele tijd zichtbaar.
 4. Beweeg de muis naar het eiland en klik 2 keer op Zwaarder. Goed is: er staat `+10 W` en de serie speelt gewoon door.
 5. Druk op de spatiebalk. Goed is: de serie pauzeert. De serie heeft dan de focus nog.
@@ -38,4 +46,4 @@ Stap 1 testen op de MacBook:
 - Ondertekenen met het eigen certificaat.
 - Alles rond de echte uitsparing.
 - Het eiland boven een schermvullend programma. Op de Mac mini was dit niet te proberen: macOS zette het proefprogramma niet schermvullend.
-- Alles met de Kickr Core. Er is nog geen Bluetooth in de app.
+- Alles met de Kickr Core. Er is nog geen Bluetooth in de app. Elke rit loopt op een nagebootste trainer.

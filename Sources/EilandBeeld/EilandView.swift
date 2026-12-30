@@ -89,7 +89,9 @@ public struct EilandView: View {
             HStack(spacing: 0) {
                 Waarde(naam: "cadans", tekst: waardes.cadansTekst, schaal: schaal)
                 Waarde(naam: "hartslag", tekst: waardes.hartslagTekst, schaal: schaal)
-                Waarde(naam: "resterend", tekst: waardes.resterendTekst, schaal: schaal)
+                Waarde(
+                    naam: waardes.isKlaar ? "klaar" : "resterend", tekst: waardes.resterendTekst,
+                    naamValtOp: waardes.isKlaar, schaal: schaal)
             }
             .frame(width: Self.breedtePerKant)
         }
