@@ -23,16 +23,30 @@ De app stuurt de trainer in erg-modus: de app geeft een doelvermogen en de train
 
 ## Eerste versie
 
-1. Training kiezen uit een lijst .zwo-bestanden.
-2. Verbinden met de trainer en eventueel een hartslagband.
-3. Start, Pauze en Stop.
-4. Virtueel schakelen: zwaarder of lichter maken tijdens de rit.
-5. Het eiland tijdens de rit.
-6. De rit bewaren als .fit.
+1. Training kiezen uit een lijst, uit .zwo-bestanden en eigen trainingen.
+2. Zelf trainingen maken.
+3. Apparaten kiezen in een instellingenvenster: trainer, hartslagmeter en later virtuele shifters.
+4. Start, Pauze en Stop.
+5. Virtueel schakelen: zwaarder of lichter maken tijdens de rit.
+6. Het eiland tijdens de rit.
+7. De rit bewaren als .fit.
 
 Mijn 10 trainingen gebruiken alleen vaste blokken (`SteadyState`) van 80 tot 140 W en duren 30 tot 80 minuten. Het vermogen staat erin als deel van mijn FTP van 195 W. De FTP is instelbaar.
 
-Niet in de eerste versie: Strava, trainingen bewerken, grafieken, hellingen, ANT+, iPhone.
+Niet in de eerste versie: Strava, grafieken na de rit, hellingen, ANT+, iPhone.
+
+## Vensters
+
+- **Hoofdvenster:** de lijst met trainingen. Kies er een en klik op Start.
+- **Instellingen:** trainer, hartslagmeter en later shifters kiezen, en zien of ze verbonden zijn. Ook FTP, stapgrootte van het schakelen en het maximum vermogen.
+- De app is een gewone .app in de map Apps. `./install` zet hem daar neer.
+
+## Trainingen maken
+
+- Blokken, herhalingen, opbouw en afbouw.
+- Per blok kies ik een percentage van mijn FTP of een vast aantal watt.
+- Vaste watts passen niet in een .zwo-bestand, want dat rekent in delen van de FTP. Eigen trainingen krijgen daarom een eigen bestandsvorm. .zwo openen blijft kunnen.
+- Is een blok zwaarder dan het ingestelde maximum, dan waarschuwt de app bij het maken.
 
 ## Virtueel schakelen
 
@@ -96,14 +110,15 @@ Deze waardes zijn startwaardes en moeten instelbaar zijn. De app stuurt nooit ee
 | Stap | Wat | Klaar als | Wie test |
 |---|---|---|---|
 | 1 | Eiland met nepwaardes | Het 10 minuten zichtbaar blijft boven een schermvullende serie en netjes aansluit op de uitsparing | Ik, op de MacBook |
-| 2 | .zwo inlezen en de trainingsklok | Alle 10 bestanden de juiste duur en wattages geven en een nagebootste training helemaal doorloopt | Claude, op de Mac mini |
-| 3 | Trainer aansturen | 80 en 100 W elk 3 minuten lukken, gemiddeld binnen 5 W van het doel in de laatste 2 minuten | Ik, op de Kickr |
-| 4 | Virtueel schakelen | 2 keer zwaarder het doel 10 W verhoogt, het vermogen volgt, en dit ook werkt terwijl de video schermvullend speelt | Eerst nagebootst, daarna ik |
-| 5 | Pauze en opnieuw verbinden | Stoppen met trappen en 10 seconden Bluetooth uit allebei goed herstellen | Eerst nagebootst, daarna ik |
-| 6 | Rit bewaren | De .fit in een ander programma opent met de juiste duur, vermogen en cadans | Claude, daarna ik |
-| 7 | Hartslag | De waarde in het eiland en in de .fit staat | Ik |
+| 2 | Trainingen inlezen, trainingsklok en hoofdvenster met de lijst | Alle 10 bestanden de juiste duur en wattages geven en een nagebootste training helemaal doorloopt | Claude, op de Mac mini |
+| 3 | Instellingenvenster en trainer aansturen | De trainer in de instellingen te kiezen is, en 80 en 100 W elk 3 minuten lukken, gemiddeld binnen 5 W van het doel in de laatste 2 minuten | Ik, op de Kickr |
+| 4 | Trainingen maken | Een training met herhalingen, % FTP en vaste watts te maken, te bewaren en nagebootst te rijden is | Claude, daarna ik |
+| 5 | Virtueel schakelen | 2 keer zwaarder het doel 10 W verhoogt, het vermogen volgt, en dit ook werkt terwijl de video schermvullend speelt | Eerst nagebootst, daarna ik |
+| 6 | Pauze en opnieuw verbinden | Stoppen met trappen en 10 seconden Bluetooth uit allebei goed herstellen | Eerst nagebootst, daarna ik |
+| 7 | Rit bewaren | De .fit in een ander programma opent met de juiste duur, vermogen en cadans | Claude, daarna ik |
+| 8 | Hartslag, daarna shifters | De hartslag in het eiland en in de .fit staat. Shifters: eerst uitzoeken of ze zonder Zwift werken | Ik |
 
-Stap 1 komt eerst omdat het eiland het belangrijkste is en de grootste onzekerheid heeft. Claude mag aan stap 2 beginnen terwijl stap 1 op mijn test wacht.
+Stap 1 komt eerst omdat het eiland het belangrijkste is en de grootste onzekerheid heeft. Claude mag verder met een stap die geen test van mij nodig heeft, terwijl een andere stap op mijn test wacht.
 
 ## Regels voor Claude
 

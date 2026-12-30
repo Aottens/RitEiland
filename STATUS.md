@@ -15,12 +15,11 @@ De basis:
 
 ## Loopt nu
 
-Niets.
+Stap 1: het eiland rond de camera, met verzonnen waardes.
 
 ## Wacht op de eigenaar
 
-1. Het certificaat maken en `./install` draaien op de MacBook. Zie [docs/INSTALLEREN.md](docs/INSTALLEREN.md). Goed is: de laatste regel is `KLAAR: /Applications/RitEiland.app`.
-2. Akkoord om aan stap 1 te beginnen: het eiland rond de camera, met verzonnen waardes.
+1. Het certificaat maken en `./install` draaien op de MacBook. Zie [docs/INSTALLEREN.md](docs/INSTALLEREN.md). Goed is: de laatste regel is `KLAAR: /Applications/RitEiland.app`. Dit kan wachten tot stap 1 klaarstaat om te testen.
 
 ## Nog niet getest op echte apparaten
 
