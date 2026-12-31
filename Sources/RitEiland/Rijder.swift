@@ -11,6 +11,8 @@ import Sneltoetsen
 final class Rijder {
     let map: Trainingenmap
     let apparatuur: Apparatuur
+    /// Hier komen de ritten als .fit te staan.
+    let ritmap: Ritmap
 
     /// De training die nu rijdt.
     private(set) var training: Training?
@@ -20,6 +22,10 @@ final class Rijder {
     private(set) var testuitslag: Testuitslag?
     /// Sneltoetsen die deze rit niet werken, omdat ze al bezet zijn.
     private(set) var bezetteToetsen: Set<Sneltoets> = []
+    /// De laatste rit die als .fit is bewaard.
+    private(set) var bewaard: BewaardeRit?
+    /// Waarom de rit nu niet op schijf komt, of een eerdere rit niet is bewaard.
+    private(set) var bewaarfout: String?
 
     // Loopt niet door als de Mac slaapt. De rit staat dan dus stil.
     @ObservationIgnored private let klok = SuspendingClock()
@@ -29,6 +35,9 @@ final class Rijder {
     @ObservationIgnored private var speler: Ritspeler<SuspendingClock>?
     @ObservationIgnored private var taak: Task<Void, Never>?
     @ObservationIgnored private var testmeter: Trainertest?
+    @ObservationIgnored private var opname: Ritopname?
+    /// Schrijft de .fit van gestopte ritten, een voor een.
+    @ObservationIgnored private var bewaartaak: Task<Void, Never>?
     /// Op Pauze geklikt terwijl de rit nog op de trainer wacht.
     private var begintInPauze = false
     @ObservationIgnored private var isAfgesloten = false
@@ -49,12 +58,14 @@ final class Rijder {
     /// - Parameter maakTrainer: alleen voor tests. Standaard is het de gekozen
     ///   trainer, en zonder keuze een nagebootste.
     init(
-        map: Trainingenmap, apparatuur: Apparatuur, toetsenbord: any Toetsenbord,
+        map: Trainingenmap, apparatuur: Apparatuur, ritmap: Ritmap,
+        toetsenbord: any Toetsenbord,
         nabeeld: Duration = .seconds(10),
         maakTrainer: (@MainActor () -> any Trainer)? = nil
     ) {
         self.map = map
         self.apparatuur = apparatuur
+        self.ritmap = ritmap
         self.toetsenbord = toetsenbord
         self.nabeeld = nabeeld
         self.maakTrainer = maakTrainer
@@ -84,13 +95,25 @@ final class Rijder {
         testmeter = training == trainertest ? Trainertest() : nil
         ritnummer += 1
         let nummer = ritnummer
+        let trainer = maakTrainer?() ?? apparatuur.trainer ?? Self.nagebootst()
+        // Loopt door als de Mac slaapt, zodat de tijden in het bestand kloppen.
+        let wandklok = ContinuousClock()
+        let nul = wandklok.now
+        bewaarfout = nil
+        let opname = ritmap.begin(
+            naam: training.naam, isNagebootst: !(trainer is FtmsTrainer),
+            tijd: { nul.duration(to: wandklok.now) },
+            bijFout: { [weak self] fout in
+                Task { @MainActor in self?.meldLogboek(fout, van: nummer) }
+            })
+        self.opname = opname
         let speler = Ritspeler(
             rit: Rit(
                 training: training, ftp: instellingen.ftp, grenzen: instellingen.grenzen,
                 schakelstap: instellingen.schakelstap,
                 rustwatt: instellingen.rustwatt, pauzeNa: .seconds(instellingen.pauzeNa),
                 terugIn: .seconds(instellingen.terugIn)),
-            trainer: maakTrainer?() ?? apparatuur.trainer ?? Self.nagebootst(), klok: klok)
+            trainer: trainer, klok: klok)
         self.speler = speler
         bezetteToetsen = toetsenbord.legVast([
             .zwaarder: { [weak self] in self?.zwaarder() },
@@ -106,7 +129,10 @@ final class Rijder {
         taak = Task { [weak self, klok, nabeeld] in
             await vorige?.value
             do throws(Trainerfout) {
-                try await speler.speel { [weak self] beeld in await self?.toon(beeld, van: nummer) }
+                try await speler.speel { [weak self] beeld in
+                    opname.verwerk(beeld, van: training)
+                    await self?.toon(beeld, van: nummer)
+                }
                 if !Task.isCancelled { try? await klok.sleep(for: nabeeld) }
                 self?.rondAf(nummer, melding: "Klaar: \(training.naam)")
             } catch {
@@ -150,6 +176,52 @@ final class Rijder {
         await taak?.value
         await apparatuur.trainer?.wachtOpOpenstaandDoel()
         await apparatuur.trainer?.verbreek()
+        // Liep al sinds het stoppen. Een trainer die zwijgt, houdt dit dus niet op.
+        await bewaartaak?.value
+    }
+
+    // MARK: Bewaren
+
+    /// Maakt een .fit van ritten die door een crash zijn afgebroken.
+    func herstelRitten() {
+        let vorige = bewaartaak
+        bewaartaak = Task { [ritmap] in
+            await vorige?.value
+            let herstel = await Task.detached { ritmap.herstel() }.value
+            if let laatste = herstel.bewaard.last {
+                bewaard = laatste
+                melding = "Een afgebroken rit is alsnog bewaard."
+            }
+            if !herstel.mislukt.isEmpty {
+                bewaarfout = "Een afgebroken rit is niet te bewaren: "
+                    + herstel.mislukt.joined(separator: " ")
+            }
+        }
+    }
+
+    /// Begint meteen, ook als de trainer nog op zijn rustdoel wacht.
+    private func bewaar() {
+        guard let opname else { return }
+        self.opname = nil
+        let vorige = bewaartaak
+        bewaartaak = Task {
+            await vorige?.value
+            do {
+                // Leeg als er geen seconde is gereden.
+                if let rit = try await opname.rondAf() { bewaard = rit }
+                bewaarfout = nil
+            } catch {
+                bewaarfout = "De rit is niet als .fit bewaard. Bij de volgende start probeert "
+                    + "RitEiland het opnieuw. Reden: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func meldLogboek(_ fout: String?, van nummer: Int) {
+        guard nummer == ritnummer, opname != nil else { return }
+        bewaarfout = fout.map {
+            "De rit komt nu niet op schijf, maar loopt gewoon door. Reden: \($0)"
+        }
     }
 
     private func toon(_ beeld: Ritbeeld, van nummer: Int) {
@@ -157,7 +229,10 @@ final class Rijder {
         self.beeld = beeld
         testmeter?.verwerk(beeld)
         // Het eiland blijft nog even staan, maar er valt niets meer te schakelen.
-        if beeld.stand.isKlaar { toetsenbord.geefVrij() }
+        if beeld.stand.isKlaar {
+            toetsenbord.geefVrij()
+            bewaar()
+        }
         if beeld.stand.isKlaar, let testmeter {
             testuitslag = Testuitslag(
                 blokken: testmeter.uitslagen,
@@ -171,6 +246,7 @@ final class Rijder {
     private func rondAf(_ nummer: Int, melding: String?) {
         guard nummer == ritnummer, isBezig else { return }
         self.melding = melding
+        bewaar()
         toetsenbord.geefVrij()
         bezetteToetsen = []
         venster.verberg()

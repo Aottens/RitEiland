@@ -34,6 +34,12 @@ final class Appregelaar: NSObject, NSApplicationDelegate {
                     (Bundle.main.resourceURL ?? Bundle.main.bundleURL)
                         .appending(path: "trainingen")),
                 apparatuur: Apparatuur(opslag: Instellingenopslag()),
+                // Niet in Documenten: daar vraagt macOS eerst toestemming voor,
+                // en dan kan een rit blijven hangen op die vraag.
+                ritmap: Ritmap(
+                    plek: .homeDirectory.appending(path: "Fietsritten"),
+                    logplek: .applicationSupportDirectory
+                        .appending(path: "RitEiland/Lopende ritten")),
                 toetsenbord: Systeemtoetsenbord()),
             ontwerpen: Ontwerpenlijst(
                 Ontwerpmap(
@@ -55,6 +61,7 @@ final class Appregelaar: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ melding: Notification) {
+        rijder.herstelRitten()
         rijder.apparatuur.begin()
     }
 

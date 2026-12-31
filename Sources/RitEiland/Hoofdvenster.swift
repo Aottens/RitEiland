@@ -1,3 +1,4 @@
+import AppKit
 import RitEilandKern
 import Sneltoetsen
 import SwiftUI
@@ -158,9 +159,12 @@ struct Hoofdvenster: View {
                 "Geen trainingen gevonden", systemImage: "bicycle",
                 description: Text("Installeer de app met ./install. Dan komen ze mee."))
         } else {
-            ContentUnavailableView(
-                "Kies een training", systemImage: "bicycle",
-                description: Text(rijder.melding ?? "Klik links op een training."))
+            VStack {
+                ContentUnavailableView(
+                    "Kies een training", systemImage: "bicycle",
+                    description: Text(rijder.melding ?? "Klik links op een training."))
+                Bewaarregels(rijder: rijder).padding(24)
+            }
         }
     }
 }
@@ -180,6 +184,7 @@ private struct Trainingpaneel<Knoppen: View>: View {
                 Uitslagregels(uitslag: uitslag)
             }
             Spacer()
+            Bewaarregels(rijder: rijder)
             HStack {
                 if let melding = rijder.melding { Text(melding) }
                 Spacer()
@@ -208,7 +213,9 @@ private struct Ritpaneel: View {
                     ? "Klaar" : wacht ? "Wacht op de trainer…" : "Nog \(minuten(stand)) te gaan")
             Blokkengrafiek(
                 training: training, ftp: rijder.ftp,
-                verstreken: training.duur - (stand?.resterendInRit ?? training.duur))
+                verstreken: training.duur - (stand?.resterendInRit ?? training.duur),
+                // Met een melding erbij past niet alles in het kleinste venster.
+                hoogte: rijder.bewaarfout == nil ? 140 : 80)
             if wacht {
                 Text(rijder.isZelfGepauzeerd ? "De rit begint in pauze." : "De rit begint zo.")
                     .foregroundStyle(.secondary)
@@ -225,6 +232,8 @@ private struct Ritpaneel: View {
                 Uitslagregels(uitslag: uitslag)
             }
             Spacer()
+            // Tijdens de rit gaat een .fit nog over een vorige rit.
+            Bewaarregels(rijder: rijder, metRit: isKlaar)
             HStack {
                 Spacer()
                 let isPauze = rijder.isZelfGepauzeerd
@@ -292,6 +301,59 @@ private struct Schakelregels: View {
         } else {
             Text("\(naam): \(toets.naam)")
         }
+    }
+}
+
+/// Waar de laatste rit staat, of waarom hij niet is bewaard.
+private struct Bewaarregels: View {
+    let rijder: Rijder
+    var metRit = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if metRit, let rit = rijder.bewaard {
+                HStack {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Bewaard: \(rit.plek.lastPathComponent)")
+                            Text("In " + map(van: rit))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                    } icon: {
+                        Image(systemName: "checkmark.circle")
+                    }
+                    Spacer()
+                    Button("Toon in Finder") { toonInFinder(rit.plek) }
+                }
+                if rit.isNagebootst {
+                    Text("Gereden op de nagebootste trainer. De waardes zijn verzonnen.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if let fout = rijder.bewaarfout {
+                Label(fout, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+                    .lineLimit(3)
+                    .help(fout)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func map(van rit: BewaardeRit) -> String {
+        (rit.plek.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
+    }
+
+    private func toonInFinder(_ plek: URL) {
+        // Is het bestand verplaatst, toon dan de map.
+        NSWorkspace.shared.activateFileViewerSelecting([
+            FileManager.default.fileExists(atPath: plek.path)
+                ? plek : plek.deletingLastPathComponent()
+        ])
     }
 }
 

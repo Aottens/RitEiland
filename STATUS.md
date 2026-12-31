@@ -71,9 +71,20 @@ Stap 6, nagebootst getest:
 - In te stellen: 2 tot 30 seconden, 40 tot 100 W, en 0 tot 60 seconden terug.
 - Geeft de trainer geen cadans, dan telt minder dan 10 W als niet trappen.
 
+Stap 7, nagebootst getest:
+
+- Elke rit komt als .fit in de map `Fietsritten` in je thuismap, met begintijd, duur, vermogen en cadans.
+- Dat gebeurt meteen na de laatste seconde, na Stop en na Command + Q. Het hoofdvenster toont de naam en de knop **Toon in Finder**.
+- Tijdens de rit gaat elke seconde meteen naar schijf. Na een crash maakt de app bij de volgende start vanzelf de .fit.
+- Een pauze staat als stilstand in het bestand. De fietstijd klopt dus. Trainer weg geeft geen 0 W, maar een gat.
+- Lukt het schrijven niet, dan komt er een rode melding en loopt de rit door. Een eerdere rit wordt nooit overschreven.
+- Een rit op de nagebootste trainer heet `NAGEBOOTST …`. Ook in het bestand staat `RitEiland (nagebootst)`.
+- Minder dan 1 seconde gereden: geen bestand.
+- Gecontroleerd met twee andere lezers, waaronder die van Garmin zelf: 60 minuten, een rit met pauze en wegvallende trainer, en een rit die na 12 seconden hard werd afgebroken. Duur, vermogen en cadans klopten.
+
 ## Loopt nu
 
-Niets. Stap 7 is de volgende: de rit bewaren.
+Niets. Stap 8 is de volgende: hartslag, en daarna uitzoeken of shifters werken.
 
 Voor de volgende sessie:
 
@@ -87,12 +98,19 @@ Voor de volgende sessie:
 - `Rit` beslist over elke pauze. `Rit.pauze` geeft de reden: `.zelf` gaat voor `.trainerWeg`, en die voor `.nietGetrapt`.
 - `Rit.stand(op:).doel` is in pauze het doel van het blok. `Rit.doel(op:)` is wat de trainer echt krijgt. Het eiland toont dat laatste.
 
-Neem dit mee in stap 7 (rit bewaren):
+- `Ritspeler.speel` geeft elke 250 ms een `Ritbeeld`, ook in pauze. Duurt een opdracht aan de trainer lang, dan komt het volgende beeld later. Reken dus met de klok en tel geen beelden.
+- `Ritopname` krijgt elk beeld en schrijft op een eigen wachtrij het logboek (`Ritverslag`). `Fit` maakt daar de .fit van. `Ritmap` kent de mappen en herstelt afgebroken ritten.
+- Het logboek staat in `~/Library/Application Support/RitEiland/Lopende ritten` en verdwijnt zodra de .fit er staat. Het is op slot zolang de rit loopt.
+- De .fit begint bij de eerste trap en eindigt bij de laatste gereden seconde. In stilstand staan er geen metingen in, zoals Garmin voorschrijft.
+- `Rijder` krijgt een `Ritmap` mee. In tests is dat altijd `proefritmap()`, een tijdelijke map. Ritten horen nooit in de repo.
 
-- `Ritspeler.speel` geeft elke 250 ms een `Ritbeeld`, ook in pauze. Daarin staan het vermogen, de cadans, het echte doel (`waardes.doel`) en `pauze`. Duurt een opdracht aan de trainer lang, dan komt het volgende beeld later. Reken dus met de klok en tel geen beelden.
-- De trainingsklok staat stil in pauze. De verstreken tijd van de training is `training.duur - stand.resterendInRit`. Een moment op de echte klok staat er nog niet in.
-- `waardes.gemeten` en `waardes.cadans` zijn leeg als de trainer weg is of zwijgt. Leeg is iets anders dan 0.
-- Een rit eindigt in `Rijder.rondAf`: klaar, Stop, Command + Q of een trainer die er bij de start niet is. In dat laatste geval is er geen enkel beeld geweest.
+Neem dit mee in stap 8 (hartslag):
+
+- `waardes.hartslag` in `Ritbeeld` is nu altijd leeg. Vul hem in `Ritspeler.werkBij`.
+- Voeg `hartslag: Int?` toe aan `Ritverslag.Regel`. Dan blijft een ouder logboek leesbaar en hoeft `Kop.hoogsteVersie` niet omhoog.
+- In `Fit` komt de hartslag als `.getal8` in veld 3 van de meting, het gemiddelde en de hoogste in veld 15 en 16 van de ronde en 16 en 17 van de sessie. Zoek die nummers na in het FIT-profiel. Een meting met alleen een hartslag moet dan ook mee.
+- Een hartslag die wegvalt zet de rit niet stil. Het veld is dan leeg, niet 0.
+- `RitopnameTests` vergelijkt een heel bestand byte voor byte. Die test verandert dus mee.
 
 ## Wacht op de eigenaar
 
@@ -137,7 +155,17 @@ En de test van stap 6, op de Kickr. Die duurt 5 minuten.
 4. Zet Bluetooth op de Mac 10 seconden uit en blijf trappen. Goed is: er staat `trainer weg` en de tijd staat stil.
 5. Zet Bluetooth weer aan. Goed is: binnen 20 seconden zie je je vermogen weer, en daarna gaat het doel terug naar het blok.
 
+En de test van stap 7, na een rit op de Kickr. Die duurt 5 minuten.
+
+1. Kies `50min 120-135W`, klik op **Start** en trap 2 minuten.
+2. Klik op **Pauze**, wacht 30 seconden, klik op **Verder** en trap nog 1 minuut.
+3. Klik op **Stop** en daarna op **Toon in Finder**. Goed is: er staat een .fit met de datum en tijd van nu, zonder `NAGEBOOTST` ervoor.
+4. Open het bestand in een programma dat je al gebruikt voor je ritten. Goed is: ongeveer 3 minuten fietstijd, en het vermogen en de cadans die je in het eiland zag.
+
 ## Nog niet getest op echte apparaten
+
+- Een .fit van een echte rit, en het openen in Garmin Connect, Strava of een ander programma. Er is niets naar een website gestuurd.
+- Een echte stroomstoring tijdens een rit. Wel getest: het programma hard afbreken, en een logboek dat op een willekeurige plek is afgekapt.
 
 - De sneltoetsen met een echte druk op de toetsen, ook boven een schermvullende serie. De tests sturen het bericht van macOS alleen naar zichzelf.
 - Ondertekenen met het eigen certificaat.
