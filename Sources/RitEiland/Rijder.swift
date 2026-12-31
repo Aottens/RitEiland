@@ -129,6 +129,12 @@ final class Rijder {
             .zwaarder: { [weak self] in self?.zwaarder() },
             .lichter: { [weak self] in self?.lichter() },
         ])
+        apparatuur.beginSchakelen { [weak self] stap in
+            switch stap {
+            case .zwaarder: self?.zwaarder()
+            case .lichter: self?.lichter()
+            }
+        }
         // Anders remt macOS de app af zodra een video schermvullend speelt,
         // of gaat het scherm uit tijdens de rit.
         activiteit = ProcessInfo.processInfo.beginActivity(
@@ -186,6 +192,7 @@ final class Rijder {
         // Ook een rit die eerder niet te bewaren was. Voor het wachten op de
         // trainer, want dat kan langer duren dan de app open blijft.
         if !teBewaren.isEmpty { bewaarOpnieuw() }
+        apparatuur.maakShiftersLos()
         await apparatuur.hartslagmeter?.verbreek()
         await taak?.value
         await apparatuur.trainer?.wachtOpOpenstaandDoel()
@@ -269,7 +276,7 @@ final class Rijder {
         testmeter?.verwerk(beeld)
         // Het eiland blijft nog even staan, maar er valt niets meer te schakelen.
         if beeld.stand.isKlaar {
-            toetsenbord.geefVrij()
+            stopSchakelen()
             bewaar()
         }
         if beeld.stand.isKlaar, let testmeter {
@@ -282,11 +289,17 @@ final class Rijder {
         if !venster.isZichtbaar { venster.toon() }
     }
 
+    /// De sneltoetsen en de shifters doen daarna niets meer.
+    private func stopSchakelen() {
+        toetsenbord.geefVrij()
+        apparatuur.stopSchakelen()
+    }
+
     private func rondAf(_ nummer: Int, melding: String?) {
         guard nummer == ritnummer, isBezig else { return }
         self.melding = melding
         bewaar()
-        toetsenbord.geefVrij()
+        stopSchakelen()
         bezetteToetsen = []
         venster.verberg()
         training = nil

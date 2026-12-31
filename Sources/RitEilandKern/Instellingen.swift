@@ -31,12 +31,14 @@ public struct Instellingen: Codable, Equatable, Sendable {
     public var trainer: GevondenApparaat?
     /// Leeg: de rit heeft geen hartslag.
     public var hartslagmeter: GevondenApparaat?
+    /// Knoppen op het stuur. Leeg: schakelen gaat met de sneltoetsen en het eiland.
+    public var shifters: [GevondenApparaat]
 
     public init(
         ftp: Int = 195, schakelstap: Int = 5,
         hoogsteDoel: Int = Vermogensgrenzen.standaard.hoogste,
         pauzeNa: Int = 3, rustwatt: Int = 50, terugIn: Int = 10, trainer: GevondenApparaat? = nil,
-        hartslagmeter: GevondenApparaat? = nil
+        hartslagmeter: GevondenApparaat? = nil, shifters: [GevondenApparaat] = []
     ) {
         self.ftp = Self.binnen(Self.ftpBereik, ftp)
         self.schakelstap = Self.binnen(Self.schakelstapBereik, schakelstap)
@@ -46,6 +48,7 @@ public struct Instellingen: Codable, Equatable, Sendable {
         self.terugIn = Self.binnen(Self.terugInBereik, terugIn)
         self.trainer = trainer
         self.hartslagmeter = hartslagmeter
+        self.shifters = shifters
     }
 
     /// Een onderdeel dat ontbreekt of niet te lezen is, krijgt de beginwaarde.
@@ -60,7 +63,8 @@ public struct Instellingen: Codable, Equatable, Sendable {
             rustwatt: (try? bewaard.decode(Int.self, forKey: .rustwatt)) ?? begin.rustwatt,
             terugIn: (try? bewaard.decode(Int.self, forKey: .terugIn)) ?? begin.terugIn,
             trainer: try? bewaard.decode(GevondenApparaat.self, forKey: .trainer),
-            hartslagmeter: try? bewaard.decode(GevondenApparaat.self, forKey: .hartslagmeter))
+            hartslagmeter: try? bewaard.decode(GevondenApparaat.self, forKey: .hartslagmeter),
+            shifters: (try? bewaard.decode([GevondenApparaat].self, forKey: .shifters)) ?? [])
     }
 
     public var grenzen: Vermogensgrenzen {

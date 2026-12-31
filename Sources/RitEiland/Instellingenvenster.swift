@@ -2,7 +2,7 @@ import RitEilandKern
 import Sneltoetsen
 import SwiftUI
 
-/// Trainer, hartslagmeter, FTP, stapgrootte en maximum. Elke wijziging is meteen bewaard.
+/// Trainer, hartslagmeter, shifters, FTP, stapgrootte en maximum. Elke wijziging is meteen bewaard.
 struct Instellingenvenster: View {
     let rijder: Rijder
     @Bindable private var apparatuur: Apparatuur
@@ -21,6 +21,7 @@ struct Instellingenvenster: View {
             Group {
                 trainer
                 hartslagmeter
+                shifters
                 rijden
                 pauze
             }
@@ -56,7 +57,7 @@ struct Instellingenvenster: View {
                 }
             }
             Zoekregels(
-                lijst: apparatuur.trainers, gekozen: apparatuur.instellingen.trainer,
+                lijst: apparatuur.trainers, gekozen: [apparatuur.instellingen.trainer].compactMap(\.self),
                 knop: "Zoek trainers", tip: "Trap even, dan wordt de trainer wakker.",
                 kies: apparatuur.kies)
         } header: {
@@ -86,10 +87,49 @@ struct Instellingenvenster: View {
                 }
             }
             Zoekregels(
-                lijst: apparatuur.hartslagmeters, gekozen: apparatuur.instellingen.hartslagmeter,
+                lijst: apparatuur.hartslagmeters,
+                gekozen: [apparatuur.instellingen.hartslagmeter].compactMap(\.self),
                 knop: "Zoek hartslagmeters",
                 tip: "Doe de band om, of zet op je horloge het delen van je hartslag aan.",
                 kies: apparatuur.kiesHartslagmeter)
+        }
+    }
+
+    // MARK: Shifters
+
+    private var shifters: some View {
+        Section {
+            ForEach(apparatuur.instellingen.shifters) { gekozen in
+                let toestand = apparatuur.shiftertoestanden[gekozen.id] ?? .los
+                HStack {
+                    Shifterstand(naam: gekozen.naam, toestand: toestand)
+                    Spacer()
+                    if toestand == .ontgrendelen {
+                        Button("Opnieuw") { apparatuur.kiesShifter(gekozen) }
+                    }
+                    Button("Vergeet") { apparatuur.vergeetShifter(gekozen) }
+                }
+            }
+            if apparatuur.instellingen.shifters.isEmpty {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Geen shifter gekozen")
+                        Text("Dat hoeft niet. Schakelen kan ook met de sneltoetsen en in het eiland.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "circle.dashed").foregroundStyle(.secondary)
+                }
+            }
+            Zoekregels(
+                lijst: apparatuur.shifters, gekozen: apparatuur.instellingen.shifters,
+                knop: "Zoek shifters",
+                tip: "Druk op een knop van je Zwift Click. Sluit de apps van Zwift.",
+                kies: apparatuur.kiesShifter)
+        } header: {
+            Text("Shifters")
+        } footer: {
+            Text("Zwift Click, eerste versie: + is zwaarder, − is lichter. Werkt alleen tijdens een rit.")
         }
     }
 
@@ -143,13 +183,13 @@ struct Instellingenvenster: View {
 /// Wat er is gevonden, en de knop om te zoeken.
 private struct Zoekregels: View {
     let lijst: Zoeklijst
-    let gekozen: GevondenApparaat?
+    let gekozen: [GevondenApparaat]
     let knop: String
     let tip: String
     let kies: (GevondenApparaat) -> Void
 
     var body: some View {
-        ForEach(lijst.gevonden.filter { $0.id != gekozen?.id }) { gevonden in
+        ForEach(lijst.gevonden.filter { nieuw in !gekozen.contains { $0.id == nieuw.id } }) { gevonden in
             LabeledContent(gevonden.naam) {
                 Button("Kies") { kies(gevonden) }
             }

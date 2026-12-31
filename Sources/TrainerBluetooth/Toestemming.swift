@@ -21,19 +21,21 @@ func fout(bij stand: CBManagerState) -> Trainerfout? {
 public enum Apparaatsoort: Sendable {
     case trainer
     case hartslagmeter
+    case shifter
 
-    /// Zonder deze dienst is het apparaat niet geschikt.
-    var hoofddienst: CBUUID {
+    /// Zonder een van deze diensten is het apparaat niet geschikt.
+    var hoofddiensten: [CBUUID] {
         switch self {
-        case .trainer: Dienst.fiets
-        case .hartslagmeter: Dienst.hartslag
+        case .trainer: [Dienst.fiets]
+        case .hartslagmeter: [Dienst.hartslag]
+        case .shifter: [Dienst.zwift, Dienst.nieuweZwift]
         }
     }
 
     var diensten: [CBUUID] {
         switch self {
         case .trainer: [Dienst.fiets, Dienst.vermogen]
-        case .hartslagmeter: [Dienst.hartslag]
+        case .hartslagmeter, .shifter: hoofddiensten
         }
     }
 
@@ -42,6 +44,16 @@ public enum Apparaatsoort: Sendable {
         switch self {
         case .trainer: Kenmerk.bediening
         case .hartslagmeter: Kenmerk.hartslagmeting
+        case .shifter: Kenmerk.knoppen
+        }
+    }
+
+    /// Hierop schrijft de app. Leeg als het apparaat geen opdrachten krijgt.
+    var schrijfkenmerk: CBUUID? {
+        switch self {
+        case .trainer: Kenmerk.bediening
+        case .hartslagmeter: nil
+        case .shifter: Kenmerk.shifteropdracht
         }
     }
 
@@ -50,6 +62,8 @@ public enum Apparaatsoort: Sendable {
         case Dienst.fiets:
             [Kenmerk.functies, Kenmerk.fietsdata, Kenmerk.bediening, Kenmerk.status]
         case Dienst.vermogen: [Kenmerk.vermogensmeting]
+        case Dienst.zwift, Dienst.nieuweZwift:
+            [Kenmerk.knoppen, Kenmerk.shifteropdracht, Kenmerk.shifterantwoord]
         default: [Kenmerk.hartslagmeting]
         }
     }
@@ -59,6 +73,8 @@ enum Dienst {
     static let fiets = CBUUID(string: Ftms.dienst)
     static let vermogen = CBUUID(string: Ftms.vermogensdienst)
     static let hartslag = CBUUID(string: Hartslagmeting.dienst)
+    static let zwift = CBUUID(string: Zwiftprotocol.dienst)
+    static let nieuweZwift = CBUUID(string: Zwiftprotocol.nieuweDienst)
 }
 
 enum Kenmerk {
@@ -68,4 +84,7 @@ enum Kenmerk {
     static let status = CBUUID(string: Ftms.status)
     static let vermogensmeting = CBUUID(string: Ftms.vermogensmeting)
     static let hartslagmeting = CBUUID(string: Hartslagmeting.kenmerk)
+    static let knoppen = CBUUID(string: Zwiftprotocol.knoppen)
+    static let shifteropdracht = CBUUID(string: Zwiftprotocol.opdracht)
+    static let shifterantwoord = CBUUID(string: Zwiftprotocol.antwoord)
 }

@@ -112,7 +112,8 @@ public actor Hartslagmeter {
             guard isVerbonden, let meting = Hartslagmeting(data) else { return }
             // Zegt de meter dat hij niets voelt, dan telt de vorige ook niet meer.
             laatste.meting = meting.hartslag.map { ($0, tijd()) }
-        case .geschreven, .nietGeschreven, .antwoord, .status, .fietsdata, .vermogensmeting: break
+        case .geschreven, .nietGeschreven, .antwoord, .status, .fietsdata, .vermogensmeting, .knoppen:
+            break
         }
     }
 

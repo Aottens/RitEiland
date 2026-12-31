@@ -18,6 +18,8 @@ public enum Radiobericht: Equatable, Sendable {
     case vermogensmeting(Data)
     /// Alleen van een hartslagmeter.
     case hartslagmeting(Data)
+    /// Alleen van een shifter.
+    case knoppen(Data)
 }
 
 /// De verbinding met één apparaat. Kent alleen bytes en neemt zelf geen besluiten.
@@ -31,7 +33,7 @@ public protocol Apparaatradio: Sendable {
     func verbreek()
 }
 
-/// Een trainer krijgt ook opdrachten.
+/// Een trainer of een shifter krijgt ook opdrachten.
 public protocol Trainerradio: Apparaatradio {
     func schrijf(_ opdracht: Data)
 }

@@ -21,6 +21,6 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>27.0</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>RitEiland gebruikt Bluetooth om je trainer aan te sturen en je hartslag te lezen.</string>
+	<string>RitEiland gebruikt Bluetooth om je trainer aan te sturen, je hartslag te lezen en te schakelen met knoppen op je stuur.</string>
 </dict>
 </plist>

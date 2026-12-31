@@ -4,7 +4,7 @@ import SwiftUI
 /// De naam van een apparaat, met een bolletje en de stand eronder.
 private struct Apparaatstand: View {
     let naam: String
-    let toestand: Trainertoestand
+    let kleur: Color
     let tekst: String
 
     var body: some View {
@@ -18,9 +18,11 @@ private struct Apparaatstand: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
 
-    private var kleur: Color {
-        switch toestand {
+extension Trainertoestand {
+    fileprivate var kleur: Color {
+        switch self {
         case .los: .gray
         case .verbinden: .orange
         case .verbonden: .green
@@ -34,7 +36,7 @@ struct Trainerstand: View {
     let toestand: Trainertoestand
 
     var body: some View {
-        Apparaatstand(naam: naam, toestand: toestand, tekst: tekst)
+        Apparaatstand(naam: naam, kleur: toestand.kleur, tekst: tekst)
     }
 
     private var tekst: String {
@@ -81,7 +83,7 @@ struct Hartslagstand: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             Apparaatstand(
-                naam: naam, toestand: apparatuur.hartslagtoestand,
+                naam: naam, kleur: apparatuur.hartslagtoestand.kleur,
                 tekst: Self.tekst(
                     apparatuur.hartslagtoestand, hartslag: apparatuur.hartslagmeter?.hartslag))
         }
@@ -97,6 +99,68 @@ struct Hartslagstand: View {
         case .fout(let fout) where [.bluetoothUit, .geenToestemming].contains(fout): fout.uitleg
         case .fout(.nietGeschikt): "Geeft nu geen hartslag door. RitEiland blijft het proberen."
         case .fout: "Niet gevonden. Doe hem om of zet hem aan. RitEiland blijft zoeken."
+        }
+    }
+}
+
+/// Eén korte regel, voor het hoofdvenster. De uitleg staat in Instellingen.
+struct Shifterregel: View {
+    let naam: String
+    let toestand: Shiftertoestand
+
+    var body: some View {
+        Label("\(naam): \(Self.tekst(toestand))", systemImage: "plusminus")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+    }
+
+    static func tekst(_ toestand: Shiftertoestand) -> String {
+        switch toestand {
+        case .los: "niet verbonden"
+        case .verbinden: "verbinden…"
+        case .verbonden: "verbonden"
+        case .zwijgt: "verbonden, maar hij antwoordt niet"
+        case .onleesbaar: "verbonden, maar niet te begrijpen. Zie Instellingen."
+        case .ontgrendelen: "wil ontgrendeld worden. Zie Instellingen."
+        case .fout(.onbereikbaar): "slaapt of is weg. Druk op een knop."
+        case .fout: "niet verbonden. RitEiland blijft het proberen."
+        }
+    }
+}
+
+struct Shifterstand: View {
+    let naam: String
+    let toestand: Shiftertoestand
+
+    var body: some View {
+        Apparaatstand(naam: naam, kleur: kleur, tekst: Self.tekst(toestand))
+    }
+
+    private var kleur: Color {
+        switch toestand {
+        case .los: .gray
+        case .verbinden, .zwijgt, .onleesbaar: .orange
+        case .verbonden: .green
+        case .ontgrendelen, .fout: .red
+        }
+    }
+
+    static func tekst(_ toestand: Shiftertoestand) -> String {
+        switch toestand {
+        case .los: "Niet verbonden"
+        case .verbinden: "Verbinden…"
+        case .verbonden: "Verbonden"
+        case .zwijgt: "Verbonden, maar hij antwoordt niet. Druk op een knop, of sluit andere apps die hem gebruiken."
+        case .onleesbaar:
+            "Verbonden, maar RitEiland begrijpt zijn berichten niet. "
+                + "Werk zijn firmware bij met Zwift Companion en sluit die app daarna."
+        case .ontgrendelen:
+            "Vraagt om ontgrendeling door Zwift. RitEiland kan dat niet en probeert het niet meer. "
+                + "Verbind hem één keer met de app van Zwift, sluit die app en klik op Opnieuw."
+        case .fout(let fout) where [.bluetoothUit, .geenToestemming].contains(fout): fout.uitleg
+        case .fout(.nietGeschikt): "Dit apparaat meldt geen knoppen. RitEiland blijft het proberen."
+        case .fout: "Slaapt of is weg. Druk op een knop, dan verbindt RitEiland vanzelf."
         }
     }
 }

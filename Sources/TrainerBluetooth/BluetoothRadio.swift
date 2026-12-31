@@ -2,7 +2,7 @@
 import Foundation
 import RitEilandKern
 
-/// De verbinding met één trainer of hartslagmeter via CoreBluetooth. Opent Bluetooth pas bij `sluitAan`.
+/// De verbinding met één trainer, hartslagmeter of shifter via CoreBluetooth. Opent Bluetooth pas bij `sluitAan`.
 ///
 /// Alles gebeurt op `rij`, ook wat CoreBluetooth meldt.
 public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
@@ -21,6 +21,7 @@ public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
     private var apparaat: CBPeripheral?
     /// Pas gevuld als het apparaat hierop berichten stuurt.
     private var hoofdkenmerk: CBCharacteristic?
+    private var schrijfkenmerk: CBCharacteristic?
     private var functies: Data?
     /// Wat nog moet gebeuren voordat het apparaat klaar is.
     private var teDoen: Set<CBUUID> = []
@@ -58,11 +59,16 @@ public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
 
     public func schrijf(_ opdracht: Data) {
         rij.async { [self] in
-            guard isAangesloten, let apparaat, let hoofdkenmerk else {
+            guard isAangesloten, let apparaat, let schrijfkenmerk else {
                 meld.yield(.nietGeschreven)
                 return
             }
-            apparaat.writeValue(opdracht, for: hoofdkenmerk, type: .withResponse)
+            // Een trainer moet elke opdracht bevestigen. Een shifter kan dat niet altijd.
+            let zonderBevestiging =
+                soort == .shifter && schrijfkenmerk.properties.contains(.writeWithoutResponse)
+            apparaat.writeValue(
+                opdracht, for: schrijfkenmerk,
+                type: zonderBevestiging ? .withoutResponse : .withResponse)
         }
     }
 
@@ -117,6 +123,7 @@ public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
         apparaat?.delegate = nil
         apparaat = nil
         hoofdkenmerk = nil
+        schrijfkenmerk = nil
         functies = nil
         teDoen = []
         if isAangesloten {
@@ -127,7 +134,7 @@ public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
 
     private func klaar(met kenmerk: CBUUID) {
         guard teDoen.remove(kenmerk) != nil, teDoen.isEmpty, wilAansluiten else { return }
-        guard hoofdkenmerk != nil else {
+        guard hoofdkenmerk != nil, schrijfkenmerk != nil || soort.schrijfkenmerk == nil else {
             geefOp(.nietGeschikt)
             return
         }
@@ -188,8 +195,14 @@ extension BluetoothRadio: CBPeripheralDelegate {
             geefOp(.onbereikbaar)
             return
         }
-        let diensten = apparaat.services ?? []
-        guard diensten.contains(where: { $0.uuid == soort.hoofddienst }) else {
+        var diensten = apparaat.services ?? []
+        // Biedt een shifter de oude en de nieuwe dienst aan, dan is één genoeg.
+        // Ze hebben dezelfde kenmerken, dus samen lopen die door elkaar.
+        if soort == .shifter {
+            diensten = soort.hoofddiensten
+                .compactMap { dienst in diensten.first { $0.uuid == dienst } }.prefix(1).map(\.self)
+        }
+        guard diensten.contains(where: { soort.hoofddiensten.contains($0.uuid) }) else {
             geefOp(.nietGeschikt)
             return
         }
@@ -205,11 +218,14 @@ extension BluetoothRadio: CBPeripheralDelegate {
     ) {
         guard apparaat === self.apparaat else { return }
         // Een storing zegt niets over wat de trainer kan. Cycling Power is een extraatje.
-        if error != nil, dienst.uuid == soort.hoofddienst {
+        if error != nil, soort.hoofddiensten.contains(dienst.uuid) {
             geefOp(.onbereikbaar)
             return
         }
         for kenmerk in dienst.characteristics ?? [] {
+            if kenmerk.uuid == soort.schrijfkenmerk { schrijfkenmerk = kenmerk }
+            // Alleen om op te schrijven: hier komt nooit een bericht op.
+            if kenmerk.uuid == Kenmerk.shifteropdracht { continue }
             // Eerst aanmelden voor antwoorden: zonder dat weigert de trainer
             // elke opdracht (FTMS 4.16.3).
             teDoen.insert(kenmerk.uuid)
@@ -249,7 +265,8 @@ extension BluetoothRadio: CBPeripheralDelegate {
         }
         guard error == nil, let data = kenmerk.value else { return }
         switch kenmerk.uuid {
-        case Kenmerk.bediening: meld.yield(.antwoord(data))
+        case Kenmerk.bediening, Kenmerk.shifterantwoord: meld.yield(.antwoord(data))
+        case Kenmerk.knoppen: meld.yield(.knoppen(data))
         case Kenmerk.fietsdata: meld.yield(.fietsdata(data))
         case Kenmerk.status: meld.yield(.status(data))
         case Kenmerk.vermogensmeting: meld.yield(.vermogensmeting(data))

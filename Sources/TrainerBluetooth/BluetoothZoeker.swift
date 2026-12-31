@@ -2,7 +2,7 @@
 import Foundation
 import RitEilandKern
 
-/// Zoekt trainers of hartslagmeters in de buurt. Opent Bluetooth pas bij `zoek`.
+/// Zoekt trainers, hartslagmeters of shifters in de buurt. Opent Bluetooth pas bij `zoek`.
 public struct BluetoothZoeker: Apparaatzoeker {
     private let soort: Apparaatsoort
 
@@ -51,8 +51,11 @@ private final class Zoektocht: NSObject, CBCentralManagerDelegate, @unchecked Se
         if let fout = fout(bij: centrale.state) { uitvoer.yield(.mislukt(fout)) }
         guard centrale.state == .poweredOn else { return }
         // Een apparaat dat al met deze Mac verbonden is, zendt zijn naam soms niet meer uit.
-        for apparaat in centrale.retrieveConnectedPeripherals(withServices: [soort.hoofddienst]) {
-            meld(apparaat, naam: apparaat.name)
+        // Bij een shifter is dan niet te zien welke het is. Die komt er dus niet bij.
+        if soort != .shifter {
+            for apparaat in centrale.retrieveConnectedPeripherals(withServices: soort.hoofddiensten) {
+                meld(apparaat, naam: apparaat.name)
+            }
         }
         // Zonder filter: FTMS mag ook alleen in de service data staan (FTMS 3.1), en
         // het filter van macOS kijkt daar niet naar.
@@ -63,11 +66,18 @@ private final class Zoektocht: NSObject, CBCentralManagerDelegate, @unchecked Se
         _ centrale: CBCentralManager, didDiscover apparaat: CBPeripheral,
         advertisementData gegevens: [String: Any], rssi: NSNumber
     ) {
+        if soort == .shifter {
+            // De naam zegt niet welke versie het is, de fabrikantgegevens wel.
+            let fabrikant = gegevens[CBAdvertisementDataManufacturerDataKey] as? Data
+            if let naam = fabrikant.flatMap(Zwiftprotocol.naam) { meld(apparaat, naam: naam) }
+            return
+        }
         let diensten = gegevens[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
         let data = gegevens[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data] ?? [:]
         // Ook alleen Cycling Power: zo ziet de eigenaar een trainer met oude
         // firmware, en krijgt daarna te horen wat eraan schort.
-        guard diensten.contains(where: soort.diensten.contains) || data[soort.hoofddienst] != nil
+        guard diensten.contains(where: soort.diensten.contains) 
+            || data.keys.contains(where: soort.hoofddiensten.contains)
         else { return }
         meld(
             apparaat,
