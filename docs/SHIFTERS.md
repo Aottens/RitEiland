@@ -32,7 +32,7 @@ Keuzes waar de bronnen verschillen:
 - Click2keyboard schrijft `RideOn 02 03` en daarna `00 08 00` en `00 08 10` [6]. Een eigenaar van de eerste Click zag dat alleen `RideOn` genoeg is, en dat de knoppen dan zonder versleuteling binnenkomen [16]. RitEiland doet dat laatste.
 - Volgens click2keyboard houdt `RideOn` de Click wakker [6]. Bij de v2 hielp dat volgens een meting niet [15]. Slaapt hij toch, dan wekt de eerste druk hem alleen. RitEiland verbindt dan opnieuw en de volgende druk telt.
 - Heel oude firmware van de Click versleutelt misschien [14]. RitEiland kan dat niet lezen. Na 10 onleesbare berichten zegt Instellingen dat.
-- Valt de verbinding weg terwijl je drukt, en is de knop binnen 5 seconden weer ingedrukt te zien, dan telt dat als dezelfde druk. Laat je in die tijd los en druk je opnieuw, dan gaat die ene druk verloren. Liever één stap te weinig dan één te veel.
+- Valt de verbinding weg terwijl je drukt, en is de knop binnen 5 seconden weer ingedrukt te zien, dan telt dat als dezelfde druk. Laat je in die tijd los en druk je opnieuw, dan gaat die ene druk verloren. Houd je langer dan 5 seconden vast terwijl hij weg is, dan telt het als twee.
 
 Er is geen code van anderen overgenomen, alleen de beschrijving van de berichten.
 

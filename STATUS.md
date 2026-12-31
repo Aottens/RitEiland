@@ -97,7 +97,7 @@ Stap 9, deel 1, schakelen met een Zwift Click van de eerste versie, nagebootst g
 
 - Instellingen heeft een deel **Shifters**: zoeken, kiezen en vergeten. De keuze blijft bewaard. Er kunnen er meer tegelijk zijn.
 - Plus is zwaarder, min is lichter. Dat werkt alleen tijdens een rit en gaat langs dezelfde weg als de sneltoetsen.
-- Eén druk is één stap, ook als je de knop vasthoudt of als de verbinding tijdens de druk wegvalt.
+- Eén druk is één stap, ook als je de knop vasthoudt of als de verbinding tijdens de druk hoogstens 5 seconden wegvalt.
 - Valt de Click weg, dan loopt de rit door en verbindt de app vanzelf opnieuw. De rit, de trainer en Command + Q wachten er nooit op.
 - Vraagt de Click om ontgrendeling door Zwift, dan staat dat in Instellingen, met een knop **Opnieuw**. De app stopt dan met proberen. Hij gebruikt nooit de servers van Zwift.
 - Zonder shifter werkt alles zoals eerst. De Click v2 komt bewust niet in de lijst.

@@ -199,7 +199,8 @@ extension BluetoothRadio: CBPeripheralDelegate {
         // Biedt een shifter de oude en de nieuwe dienst aan, dan is één genoeg.
         // Ze hebben dezelfde kenmerken, dus samen lopen die door elkaar.
         if soort == .shifter {
-            diensten = Array(diensten.filter { soort.hoofddiensten.contains($0.uuid) }.prefix(1))
+            diensten = soort.hoofddiensten
+                .compactMap { dienst in diensten.first { $0.uuid == dienst } }.prefix(1).map(\.self)
         }
         guard diensten.contains(where: { soort.hoofddiensten.contains($0.uuid) }) else {
             geefOp(.nietGeschikt)

@@ -153,8 +153,8 @@ struct Shifterstand: View {
         case .verbonden: "Verbonden"
         case .zwijgt: "Verbonden, maar hij antwoordt niet. Druk op een knop, of sluit andere apps die hem gebruiken."
         case .onleesbaar:
-            "Verbonden, maar RitEiland begrijpt zijn berichten niet. Zet hem uit en weer aan. "
-                + "Helpt dat niet, werk dan zijn firmware bij met Zwift Companion."
+            "Verbonden, maar RitEiland begrijpt zijn berichten niet. "
+                + "Werk zijn firmware bij met Zwift Companion en sluit die app daarna."
         case .ontgrendelen:
             "Vraagt om ontgrendeling door Zwift. RitEiland kan dat niet en probeert het niet meer. "
                 + "Verbind hem één keer met de app van Zwift, sluit die app en klik op Opnieuw."

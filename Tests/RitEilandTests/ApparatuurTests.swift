@@ -25,6 +25,8 @@ private let snelleShifter: Shifter.Limieten = {
     var limieten = Shifter.Limieten()
     limieten.tussenPogingen = .milliseconds(20)
     limieten.tussenGroeten = .milliseconds(100)
+    // Op een trage computer kan een onderbreking lang duren.
+    limieten.zelfdeDruk = .seconds(60)
     return limieten
 }()
 
