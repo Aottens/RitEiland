@@ -30,7 +30,7 @@ Uit openbare beschrijvingen van anderen, niet van Zwift zelf:
 - Drie projecten sturen elke 3 seconden opnieuw `RideOn` [2][5][6]. Volgens één daarvan valt de knop anders na ongeveer een minuut in slaap [6]. Een vierde had dat in een test van 105 seconden niet nodig [3].
 - De knop praat met één app tegelijk. Zwift en Zwift Companion moeten dus dicht zijn [2].
 
-De oudere Zwift Play gebruikte wel versleuteling. Volgens Makinolo gold dat vroeger ook voor de Click, en is Zwift daarmee gestopt [7]. Click2keyboard raadt bij een vraag om versleuteling aan om de knop één keer met de app van Zwift te koppelen [6].
+De oudere Zwift Play gebruikte wel versleuteling. Volgens Makinolo gold dat vroeger ook voor de Click, en gebruikte Zwift het bij de nieuwere Ride niet meer [7]. Click2keyboard raadt bij een vraag om versleuteling aan om de knop één keer met de app van Zwift te koppelen [6].
 
 ## Het slot op de linker knop van de v2
 
