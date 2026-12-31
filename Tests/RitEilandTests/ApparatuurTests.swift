@@ -122,7 +122,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         let opslag = proefopslag()
         opslag.bewaar(Instellingen(ftp: 390, schakelstap: 10, hoogsteDoel: 205, trainer: kickr))
         let radio = Proefradio()
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), toetsenbord: Proeftoetsenbord())
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), ritmap: proefritmap(), toetsenbord: Proeftoetsenbord())
         try await startTrappend(rijder, radio)
         // De training vraagt 200 W bij deze FTP, en meer dan 205 W mag niet.
         try await wachtTot { radio.doelen == [200] }
@@ -142,7 +142,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         var limieten = FtmsTrainer.Limieten()
         limieten.aansluiten = .milliseconds(100)
         let rijder = Rijder(
-            map: leeg, apparatuur: proefapparatuur(opslag: opslag, limieten: limieten, radio: radio), toetsenbord: Proeftoetsenbord())
+            map: leeg, apparatuur: proefapparatuur(opslag: opslag, limieten: limieten, radio: radio), ritmap: proefritmap(), toetsenbord: Proeftoetsenbord())
         rijder.apparatuur.begin()
         rijder.start(lang)
         try await wachtTot { !rijder.isBezig }
@@ -155,7 +155,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         opslag.bewaar(Instellingen(trainer: kickr))
         let radio = Proefradio()
         radio.valWeg()
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), toetsenbord: Proeftoetsenbord())
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), ritmap: proefritmap(), toetsenbord: Proeftoetsenbord())
         rijder.apparatuur.begin()
         rijder.start(lang)
         #expect(!rijder.isZelfGepauzeerd)
@@ -180,12 +180,12 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         let opslag = proefopslag()
         opslag.bewaar(Instellingen(trainer: kickr))
         let radio = Proefradio()
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), toetsenbord: Proeftoetsenbord())
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), ritmap: proefritmap(), toetsenbord: Proeftoetsenbord())
         try await startTrappend(rijder, radio)
         try await wachtTot { radio.doelen == [100] }
 
         var doelenBijSluiten: [[Int]] = []
-        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen()) { doelenBijSluiten.append(radio.doelen) }
+        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen(), vraagOpnieuw: vraagtNiets) { doelenBijSluiten.append(radio.doelen) }
         #expect(regelaar.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
         #expect(regelaar.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
         try await wachtTot { !doelenBijSluiten.isEmpty }
@@ -200,7 +200,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         opslag.bewaar(Instellingen(trainer: kickr))
         let radio = Proefradio()
         let rijder = Rijder(
-            map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio),
+            map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), ritmap: proefritmap(),
             toetsenbord: Proeftoetsenbord())
         try await startTrappend(rijder, radio)
         try await wachtTot { radio.doelen == [100] }
@@ -223,7 +223,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
     @Test func commandQTijdensHetVerbindenWachtOpDeTrainer() async throws {
         let (rijder, radio) = try await ritZonderTrainer()
         var doelenBijSluiten: [[Int]] = []
-        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen()) {
+        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen(), vraagOpnieuw: vraagtNiets) {
             doelenBijSluiten.append(radio.doelen)
         }
         _ = regelaar.applicationShouldTerminate(NSApplication.shared)
@@ -238,7 +238,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         let (rijder, _) = try await ritZonderTrainer()
         var gesloten = false
         let regelaar = Appregelaar(
-            rijder: rijder, ontwerpen: geenOntwerpen(), wachttijd: .milliseconds(100)
+            rijder: rijder, ontwerpen: geenOntwerpen(), wachttijd: .milliseconds(100), vraagOpnieuw: vraagtNiets
         ) { gesloten = true }
         _ = regelaar.applicationShouldTerminate(NSApplication.shared)
         try await wachtTot { gesloten }
@@ -248,12 +248,12 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         let opslag = proefopslag()
         opslag.bewaar(Instellingen(trainer: kickr))
         let radio = Proefradio()
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), toetsenbord: Proeftoetsenbord())
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), ritmap: proefritmap(), toetsenbord: Proeftoetsenbord())
         try await startTrappend(rijder, radio)
         try await wachtTot { radio.doelen == [100] }
         radio.gedraagJe(.zwijgt)
         var gesloten = false
-        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen(), wachttijd: .milliseconds(100)) { gesloten = true }
+        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen(), wachttijd: .milliseconds(100), vraagOpnieuw: vraagtNiets) { gesloten = true }
         _ = regelaar.applicationShouldTerminate(NSApplication.shared)
         try await wachtTot { gesloten }
     }
@@ -264,12 +264,12 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         let maat = NSSize(width: 500, height: 640)
         let zonder = proefapparatuur()
         try teken(
-            Instellingenvenster(rijder: Rijder(map: leeg, apparatuur: zonder, toetsenbord: Proeftoetsenbord())), maat: maat,
+            Instellingenvenster(rijder: Rijder(map: leeg, apparatuur: zonder, ritmap: proefritmap(), toetsenbord: Proeftoetsenbord())), maat: maat,
             als: "instellingen-geen-trainer")
 
         let ander = GevondenTrainer(id: UUID(), naam: "KICKR CORE 5678")
         let met = proefapparatuur(zoeker: Proefzoeker(berichten: [.gevonden(kickr), .gevonden(ander)]))
-        let rijder = Rijder(map: leeg, apparatuur: met, toetsenbord: Proeftoetsenbord())
+        let rijder = Rijder(map: leeg, apparatuur: met, ritmap: proefritmap(), toetsenbord: Proeftoetsenbord())
         met.kies(kickr)
         met.zoek()
         try await wachtTot { met.toestand == .verbonden && met.gevonden.count == 2 }

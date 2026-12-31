@@ -15,7 +15,7 @@ Lees eerst [STATUS.md](STATUS.md) voor de stand en [docs/PITCH.md](docs/PITCH.md
 
 ## Opbouw
 
-- `Sources/RitEilandKern`: de regels van de app. Alleen Foundation, geen vensters en geen Bluetooth. Hier zitten ook het inlezen van .zwo, de zelfgemaakte trainingen (`Ontwerp`, `Ontwerpmap`), de trainingsklok (`Rit`), de versnelde klok, de nagebootste trainer, de FTMS-berichten (`Ftms`) en de omgang met de trainer (`FtmsTrainer`).
+- `Sources/RitEilandKern`: de regels van de app. Alleen Foundation, geen vensters en geen Bluetooth. Hier zitten ook het inlezen van .zwo, de zelfgemaakte trainingen (`Ontwerp`, `Ontwerpmap`), de trainingsklok (`Rit`), de versnelde klok, de nagebootste trainer, de FTMS-berichten (`Ftms`) de omgang met de trainer (`FtmsTrainer`) en het bewaren van een rit (`Ritopname`, `Ritverslag`, `Ritmap`, `Fit`).
 - `Sources/EilandBeeld`: het uiterlijk van het eiland, zonder venster.
 - `Sources/EilandVenster`: het zwevende venster om het eiland heen. Pakt nooit de focus.
 - `Sources/TrainerBluetooth`: de enige plek met CoreBluetooth. Kent alleen bytes. Opent Bluetooth alleen vanuit de app zelf, nooit in tests.
@@ -43,6 +43,8 @@ Lees eerst [STATUS.md](STATUS.md) voor de stand en [docs/PITCH.md](docs/PITCH.md
 - Geen `.xcodeproj`. Geen externe pakketten.
 - Nooit een self-hosted runner: iedereen kan een PR openen.
 - Werk je Xcode bij, pas dan ook `.github/workflows/check.yml` aan.
+- Ritten zijn persoonlijke gegevens: nooit een .fit of logboek in de repo, ook niet als voorbeeld. Tests schrijven ritten in een tijdelijke map.
+- Geen code of bestanden uit de FIT SDK van Garmin. Zoek het formaat op in hun documentatie en schrijf het zelf.
 - Code van Jonna (MIT) mag met de licentietekst erbij. Code van Auuki (AGPL) nooit.
 - Namen in de code en teksten zijn Nederlands.
 

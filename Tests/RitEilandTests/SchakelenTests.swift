@@ -13,7 +13,7 @@ import Testing
 
     private func maak(_ toetsenbord: Proeftoetsenbord, nabeeld: Duration = .zero) -> Rijder {
         Rijder(
-            map: leeg, apparatuur: proefapparatuur(), toetsenbord: toetsenbord, nabeeld: nabeeld)
+            map: leeg, apparatuur: proefapparatuur(), ritmap: proefritmap(), toetsenbord: toetsenbord, nabeeld: nabeeld)
     }
 
     /// Wat stap 5 vraagt, op de nagebootste trainer.
@@ -76,7 +76,7 @@ import Testing
         let trainer = NagebootsteTrainer()
         await trainer.valWeg()
         let rijder = Rijder(
-            map: leeg, apparatuur: proefapparatuur(), toetsenbord: toetsenbord,
+            map: leeg, apparatuur: proefapparatuur(), ritmap: proefritmap(), toetsenbord: toetsenbord,
             maakTrainer: { trainer })
         rijder.start(lang)
         try await wachtTot { !rijder.isBezig }
