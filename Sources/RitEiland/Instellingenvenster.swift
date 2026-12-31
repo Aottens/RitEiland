@@ -1,4 +1,5 @@
 import RitEilandKern
+import Sneltoetsen
 import SwiftUI
 
 /// Trainer, FTP, stapgrootte en maximum. Elke wijziging is meteen bewaard.
@@ -24,7 +25,7 @@ struct Instellingenvenster: View {
             .disabled(rijder.isBezig)
         }
         .formStyle(.grouped)
-        .frame(width: 500, height: 430)
+        .frame(width: 500, height: 480)
         .onDisappear { apparatuur.stopMetZoeken() }
     }
 
@@ -89,6 +90,15 @@ struct Instellingenvenster: View {
                 naam: "Stap bij schakelen", uitleg: "Zo veel verandert één klik het doel.",
                 waarde: $apparatuur.instellingen.schakelstap,
                 bereik: Instellingen.schakelstapBereik, stap: 1)
+            LabeledContent {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("Zwaarder: \(Sneltoets.zwaarder.naam)")
+                    Text("Lichter: \(Sneltoets.lichter.naam)")
+                }
+            } label: {
+                Text("Sneltoetsen")
+                Text("Werken alleen tijdens een rit.")
+            }
             Wattveld(
                 naam: "Maximum vermogen", uitleg: "Het doel komt hier nooit boven.",
                 waarde: $apparatuur.instellingen.hoogsteDoel,

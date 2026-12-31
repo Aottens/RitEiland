@@ -1,6 +1,6 @@
 # Status
 
-Bijgewerkt: 30 december 2026.
+Bijgewerkt: 31 december 2026.
 
 ## Klaar
 
@@ -50,15 +50,29 @@ Stap 4, nagebootst getest:
 - Mislukt het bewaren, dan blijft het oude bestand heel. Een onleesbaar bestand staat in de lijst met de reden.
 - De bestanden staan in `~/Library/Application Support/RitEiland/Trainingen`. `./install` raakt ze niet aan.
 
+Stap 5, nagebootst getest:
+
+- Sneltoetsen tijdens een rit: Control + Option + pijl omhoog is zwaarder, pijl omlaag is lichter.
+- In de test geeft 2 keer zwaarder via de sneltoetsen 10 W erbij, en het nagebootste vermogen volgt.
+- Een nieuwe knop **Herstel** in het eiland zet het verschil terug naar 0 W.
+- De toetsen liggen alleen tijdens een rit vast. Na de laatste seconde of na Stop komen ze vrij.
+- Is een toets al bezet, dan staat dat in rood in het hoofdvenster. De andere toets en de knoppen werken dan nog.
+- De toetsen staan in het hoofdvenster tijdens de rit, en in Instellingen.
+- De app vraagt er geen toegankelijkheidsrechten voor.
+
 ## Loopt nu
 
-Niets. Stap 5 is de volgende: virtueel schakelen.
+Niets. Stap 6 is de volgende: pauze en opnieuw verbinden.
 
 Voor de volgende sessie:
 
 - `Ontwerp` is een training zoals je hem bewerkt, `Training` is wat er gereden wordt. `Ontwerpmap` leest en schrijft de bestanden.
 - Verandert de bestandsvorm, verhoog dan `Ontwerp.versie`. Een oudere app weigert het bestand dan in plaats van het verkeerd te lezen.
 - Een opbouw in een .zwo-bestand (`Warmup`, `Cooldown`, `Ramp`) geeft nog steeds een melding. De trainingsklok kan het nu wel.
+
+- `Rijder` krijgt een `Toetsenbord` mee. In tests is dat altijd `Proeftoetsenbord`, met `druk(.zwaarder)`.
+- De toetsen worden vastgelegd in `Rijder.start` en vrijgegeven in `toon` (rit klaar) en `rondAf`. In pauze blijven ze vast: schakelen in pauze geldt daarna.
+- macOS meldt alleen dat een toets bezet is als macOS zelf of een andere app hem exclusief heeft. Heeft een andere app hem gewoon vastgelegd, dan krijgt RitEiland hem ook. Die andere app hoort hem dan volgens Apple niet tot de rit voorbij is.
 
 Neem dit mee in stap 6 (pauze en opnieuw verbinden):
 
@@ -93,8 +107,16 @@ En de test van stap 4. Die duurt 5 minuten. Heb je al een Kickr gekozen, zet hem
 4. Klik op **Bewaar**, sluit de app met Command + Q en open hem opnieuw. Goed is: `Proef` staat bovenaan de lijst.
 5. Klik op **Start**. Goed is: het eiland toont na 1 minuut 120 W, en na 3 minuten is de training klaar.
 
+En de test van stap 5. Die duurt 5 minuten. Heb je al een Kickr gekozen, zet hem dan aan en trap mee.
+
+1. Kies `50min 120-135W` en klik op **Start**. Goed is: onder **Schakelen** staan twee toetsen, zonder rode tekst.
+2. Start een serie, schermvullend. Druk 2 keer op Control + Option + pijl omhoog. Goed is: in het eiland staat `+10 W`, het doel is 10 W hoger, het gemeten vermogen volgt en de serie speelt door.
+3. Druk 1 keer op Control + Option + pijl omlaag. Goed is: er staat `+5 W`.
+4. Beweeg de muis naar het eiland en klik op **Herstel**. Goed is: `+5 W` verdwijnt en het doel is weer dat van de training.
+
 ## Nog niet getest op echte apparaten
 
+- De sneltoetsen met een echte druk op de toetsen, ook boven een schermvullende serie. De tests sturen het bericht van macOS alleen naar zichzelf.
 - Ondertekenen met het eigen certificaat.
 - Alles rond de echte uitsparing.
 - Het eiland boven een schermvullend programma. Op de Mac mini was dit niet te proberen: macOS zette het proefprogramma niet schermvullend.

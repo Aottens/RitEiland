@@ -1,5 +1,6 @@
 import AppKit
 import RitEilandKern
+import Sneltoetsen
 import SwiftUI
 
 @main
@@ -32,7 +33,8 @@ final class Appregelaar: NSObject, NSApplicationDelegate {
                 map: Trainingenmap(
                     (Bundle.main.resourceURL ?? Bundle.main.bundleURL)
                         .appending(path: "trainingen")),
-                apparatuur: Apparatuur(opslag: Instellingenopslag())),
+                apparatuur: Apparatuur(opslag: Instellingenopslag()),
+                toetsenbord: Systeemtoetsenbord()),
             ontwerpen: Ontwerpenlijst(
                 Ontwerpmap(
                     .applicationSupportDirectory.appending(path: "RitEiland/Trainingen"))),

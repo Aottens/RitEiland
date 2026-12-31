@@ -65,6 +65,9 @@ public struct Rit<Moment: InstantProtocol>: Sendable where Moment.Duration == Du
         }
     }
 
+    /// Terug naar het doel van de training zelf.
+    public mutating func zetVerschilTerug() { verschil = 0 }
+
     private func doel(_ watt: Int) -> Doelvermogen { Doelvermogen(watt, grenzen: grenzen) }
 
     public func stand(op nu: Moment) -> Ritstand {

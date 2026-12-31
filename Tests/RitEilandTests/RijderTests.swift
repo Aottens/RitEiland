@@ -36,7 +36,7 @@ private actor TrageTrainer: Trainer {
     }
 
     @Test func startPauzeVerderEnStop() async throws {
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur())
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(), toetsenbord: Proeftoetsenbord())
         rijder.start(lang)
         try await wacht { rijder.venster.isZichtbaar }
         #expect(rijder.training == lang)
@@ -53,7 +53,7 @@ private actor TrageTrainer: Trainer {
     }
 
     @Test func deKnoppenInHetEilandBedienenDeRit() async throws {
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur())
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(), toetsenbord: Proeftoetsenbord())
         rijder.start(lang)
         rijder.acties.zwaarder()
         try await wacht { rijder.beeld?.waardes.verschil == 5 }
@@ -77,7 +77,7 @@ private actor TrageTrainer: Trainer {
 
     @Test func eenLaatBeeldNaStopZetHetEilandNietTerug() async throws {
         let trainer = TrageTrainer()
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(), maakTrainer: { trainer })
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(), toetsenbord: Proeftoetsenbord(), maakTrainer: { trainer })
         rijder.start(lang)
         // De eerste meting is nu onderweg.
         try await wacht(op: 100, bij: trainer)
@@ -90,7 +90,7 @@ private actor TrageTrainer: Trainer {
 
     @Test func eenGestopteRitStoortDeVolgendeNiet() async throws {
         let trainer = TrageTrainer()
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(), maakTrainer: { trainer })
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(), toetsenbord: Proeftoetsenbord(), maakTrainer: { trainer })
         let andere = Training(naam: "Andere", blokken: [Blok(duur: .seconds(600), deelVanFTP: 1)])
         rijder.start(lang)
         try await wacht(op: 100, bij: trainer)
@@ -106,7 +106,7 @@ private actor TrageTrainer: Trainer {
     }
 
     @Test func naHetEindBlijftHetEilandNogEvenStaan() async throws {
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(), nabeeld: .seconds(2))
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(), toetsenbord: Proeftoetsenbord(), nabeeld: .seconds(2))
         rijder.start(Training(naam: "Kort", blokken: [Blok(duur: .seconds(1), deelVanFTP: 0.5)]))
         try await wacht { rijder.beeld?.stand.isKlaar == true }
         #expect(rijder.venster.isZichtbaar)
@@ -119,7 +119,7 @@ private actor TrageTrainer: Trainer {
     @Test func zonderTrainerKomtErEenMelding() async throws {
         let trainer = NagebootsteTrainer()
         await trainer.valWeg()
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(), maakTrainer: { trainer })
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(), toetsenbord: Proeftoetsenbord(), maakTrainer: { trainer })
         rijder.start(lang)
         try await wacht { !rijder.isBezig }
         #expect(rijder.melding == "De trainer is niet te vinden.")

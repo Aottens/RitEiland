@@ -6,21 +6,25 @@ import SwiftUI
 public struct EilandActies {
     public let lichter: () -> Void
     public let zwaarder: () -> Void
+    /// Het verschil door schakelen terug naar 0 W.
+    public let naarNul: () -> Void
     public let pauzeOfVerder: () -> Void
     public let stop: () -> Void
 
     public init(
         lichter: @escaping () -> Void, zwaarder: @escaping () -> Void,
+        naarNul: @escaping () -> Void,
         pauzeOfVerder: @escaping () -> Void, stop: @escaping () -> Void
     ) {
         self.lichter = lichter
         self.zwaarder = zwaarder
+        self.naarNul = naarNul
         self.pauzeOfVerder = pauzeOfVerder
         self.stop = stop
     }
 
     public static let geen = EilandActies(
-        lichter: {}, zwaarder: {}, pauzeOfVerder: {}, stop: {})
+        lichter: {}, zwaarder: {}, naarNul: {}, pauzeOfVerder: {}, stop: {})
 }
 
 /// Het zwarte eiland: links en rechts waardes, in het midden niets.
@@ -109,9 +113,13 @@ public struct EilandView: View {
     }
 
     private var knoppen: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Button("Lichter", systemImage: "minus", action: acties.lichter)
             Button("Zwaarder", systemImage: "plus", action: acties.zwaarder)
+            // Staat er altijd: anders verspringen de knoppen onder de muis.
+            Button("Herstel", systemImage: "arrow.uturn.backward", action: acties.naarNul)
+                .disabled(waardes.verschil == 0)
+                .accessibilityLabel("Verschil terug naar 0 W")
             Button(
                 isPauze ? "Verder" : "Pauze", systemImage: isPauze ? "play.fill" : "pause.fill",
                 action: acties.pauzeOfVerder)
@@ -123,11 +131,13 @@ public struct EilandView: View {
 }
 
 private struct Eilandknop: ButtonStyle {
+    @Environment(\.isEnabled) private var isTeGebruiken
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .labelStyle(.titleAndIcon)
             .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(.white)
+            .foregroundStyle(isTeGebruiken ? .white : Color(white: 0.5))
             .lineLimit(1)
             .frame(maxWidth: .infinity, minHeight: 28)
             .background(Color(white: configuration.isPressed ? 0.42 : 0.22), in: Capsule())

@@ -30,6 +30,7 @@ public actor Ritspeler<Tijd: Clock> where Tijd.Duration == Duration {
 
     public func zwaarder() { rit.zwaarder() }
     public func lichter() { rit.lichter() }
+    public func zetVerschilTerug() { rit.zetVerschilTerug() }
 
     /// Kan ook al voordat de rit begint. Dan begint hij in pauze.
     public func pauzeOfVerder() {
