@@ -45,6 +45,8 @@ import Testing
         [0x37, 0x0B, 0x00], [0x37, 0x08] + [UInt8](repeating: 0xFF, count: 12),
         [0x37, 0x1A, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x01],
         [0x2A, 0x08, 0x00], [0x23, 0x08, 0x00],
+        // Versleuteld: eerst een teller van 4 bytes.
+        [0x15, 0, 0, 0, 0x47, 0x71, 0x65, 0xC7, 0x6C], [0x19, 0, 0, 0, 0x6B, 0x8A, 0x9B, 0x28, 0x50],
     ] as [[UInt8]])
     func kapotOfOnbekend(bytes: [UInt8]) { #expect(Knopbericht(Data(bytes)) == nil) }
 
@@ -105,8 +107,10 @@ private let kort: Shifter.Limieten = {
         var toestand: Shiftertoestand { gehoord.withLock { $0.1 } }
     }
 
-    private func verbonden(_ radio: Proefshifter) async throws -> Oor {
-        let oor = Oor(radio)
+    private func verbonden(
+        _ radio: Proefshifter, _ limieten: Shifter.Limieten = kort
+    ) async throws -> Oor {
+        let oor = Oor(radio, limieten)
         await oor.shifter.houdVerbonden()
         try await wacht { oor.toestand == .verbonden && radio.isGegroet }
         return oor
@@ -171,6 +175,43 @@ private let kort: Shifter.Limieten = {
         radio.druk(.lichter)
         try await wacht { oor.stappen.count >= 2 }
         #expect(oor.stappen == [.zwaarder, .lichter])
+    }
+
+    /// Losgelaten terwijl de verbinding weg was: de volgende druk is een nieuwe.
+    @Test func losgelatenTijdensWegvallenTeltDeVolgendeDruk() async throws {
+        let radio = Proefshifter()
+        var limieten = kort
+        limieten.zelfdeDruk = .milliseconds(50)
+        let oor = try await verbonden(radio, limieten)
+        radio.zet(plus: true)
+        try await wacht { oor.stappen == [.zwaarder] }
+        radio.valWeg()
+        radio.zet(plus: false)
+        try await wacht { oor.toestand != .verbonden }
+        try await Task.sleep(for: .milliseconds(100))
+        radio.komTerug()
+        try await wacht { oor.toestand == .verbonden && radio.isGegroet }
+        radio.druk(.zwaarder)
+        try await wacht { oor.stappen == [.zwaarder, .zwaarder] }
+    }
+
+    @Test func onleesbareBerichtenZijnTeZien() async throws {
+        let radio = Proefshifter()
+        let oor = try await verbonden(radio)
+        oor.shifter.houdWakker(true)
+        for teller in UInt8(1)...10 { radio.stuur([teller, 0, 0, 0, 0x47, 0x71, 0x65, 0xC7, 0x6C]) }
+        try await wacht { oor.toestand == .onleesbaar }
+        // Het antwoord op een groet maakt dat niet ineens goed.
+        let aantal = radio.geschreven.count
+        try await wacht { radio.geschreven.count > aantal + 3 }
+        #expect(oor.toestand == .onleesbaar)
+        radio.druk(.zwaarder)
+        try await wacht { oor.toestand == .verbonden && oor.stappen == [.zwaarder] }
+        // Kan hij hem eenmaal lezen, dan is een onbekend bericht geen storing.
+        for _ in 0..<20 { radio.stuur([0x2A, 0x08, 0x01]) }
+        radio.druk(.lichter)
+        try await wacht { oor.stappen.count == 2 }
+        #expect(oor.toestand == .verbonden)
     }
 
     @Test func geenAntwoordIsTeZienEnHerstelt() async throws {

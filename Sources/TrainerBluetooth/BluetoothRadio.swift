@@ -195,7 +195,12 @@ extension BluetoothRadio: CBPeripheralDelegate {
             geefOp(.onbereikbaar)
             return
         }
-        let diensten = apparaat.services ?? []
+        var diensten = apparaat.services ?? []
+        // Biedt een shifter de oude en de nieuwe dienst aan, dan is één genoeg.
+        // Ze hebben dezelfde kenmerken, dus samen lopen die door elkaar.
+        if soort == .shifter {
+            diensten = Array(diensten.filter { soort.hoofddiensten.contains($0.uuid) }.prefix(1))
+        }
         guard diensten.contains(where: { soort.hoofddiensten.contains($0.uuid) }) else {
             geefOp(.nietGeschikt)
             return

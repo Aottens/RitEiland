@@ -67,7 +67,10 @@ public enum Knopbericht: Equatable, Sendable {
         guard let soort = bericht.first else { return nil }
         let inhoud = bericht.dropFirst()
         switch soort {
-        case 0x15, 0x19: self = .rust
+        case 0x15, 0x19:
+            // Een versleuteld bericht kan ook zo beginnen. Dat is geen teken van leven.
+            guard Self.velden(inhoud) != nil else { return nil }
+            self = .rust
         case 0x37:
             // Veld 1 is plus, veld 2 is min. 0 is ingedrukt, 1 is los.
             guard let velden = Self.velden(inhoud), velden[1] != nil || velden[2] != nil

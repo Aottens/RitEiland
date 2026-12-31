@@ -210,9 +210,11 @@ final class Apparatuur {
                 self.shiftertoestanden[keuze.id] = toestand
             }
         }
-        Task { [weak self, stappen = shifter.stappen] in
+        // Houdt de shifter zelf niet vast: `stappen` eindigt pas als die weg is.
+        Task { [weak self, weak shifter, stappen = shifter.stappen] in
             for await stap in stappen {
-                guard let self, self.verbondenShifters[keuze.id] === shifter else { return }
+                guard let self, let shifter, self.verbondenShifters[keuze.id] === shifter
+                else { return }
                 self.bijStap?(stap)
             }
         }

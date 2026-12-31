@@ -121,6 +121,7 @@ struct Shifterregel: View {
         case .verbinden: "verbinden…"
         case .verbonden: "verbonden"
         case .zwijgt: "verbonden, maar hij antwoordt niet"
+        case .onleesbaar: "verbonden, maar niet te begrijpen. Zie Instellingen."
         case .ontgrendelen: "wil ontgrendeld worden. Zie Instellingen."
         case .fout(.onbereikbaar): "slaapt of is weg. Druk op een knop."
         case .fout: "niet verbonden. RitEiland blijft het proberen."
@@ -139,7 +140,7 @@ struct Shifterstand: View {
     private var kleur: Color {
         switch toestand {
         case .los: .gray
-        case .verbinden, .zwijgt: .orange
+        case .verbinden, .zwijgt, .onleesbaar: .orange
         case .verbonden: .green
         case .ontgrendelen, .fout: .red
         }
@@ -151,6 +152,9 @@ struct Shifterstand: View {
         case .verbinden: "Verbinden…"
         case .verbonden: "Verbonden"
         case .zwijgt: "Verbonden, maar hij antwoordt niet. Druk op een knop, of sluit andere apps die hem gebruiken."
+        case .onleesbaar:
+            "Verbonden, maar RitEiland begrijpt zijn berichten niet. Zet hem uit en weer aan. "
+                + "Helpt dat niet, werk dan zijn firmware bij met Zwift Companion."
         case .ontgrendelen:
             "Vraagt om ontgrendeling door Zwift. RitEiland kan dat niet en probeert het niet meer. "
                 + "Verbind hem één keer met de app van Zwift, sluit die app en klik op Opnieuw."

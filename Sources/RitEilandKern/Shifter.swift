@@ -7,6 +7,8 @@ public enum Shiftertoestand: Equatable, Sendable {
     case verbonden
     /// Verbonden, maar er komt niets terug dat de app begrijpt.
     case zwijgt
+    /// Verbonden, maar geen enkel bericht over de knoppen is te lezen.
+    case onleesbaar
     /// Het apparaat wil eerst door Zwift ontgrendeld worden. RitEiland probeert
     /// het dan niet meer, tot `houdVerbonden`.
     case ontgrendelen
@@ -25,6 +27,9 @@ public actor Shifter {
         public var tussenPogingen = Duration.seconds(1)
         /// Zo vaak gaat de groet opnieuw.
         public var tussenGroeten = Duration.seconds(3)
+        /// Valt de verbinding weg terwijl je drukt, en is de knop binnen deze tijd
+        /// weer ingedrukt te zien, dan is dat nog dezelfde druk.
+        public var zelfdeDruk = Duration.seconds(5)
         public init() {}
     }
 
@@ -37,6 +42,7 @@ public actor Shifter {
 
     private let radio: any Trainerradio
     private let limieten: Limieten
+    private let tijd: @Sendable () -> Duration
     private let moetWakkerBlijven = Vlag()
 
     private var wilVerbonden = false
@@ -44,15 +50,23 @@ public actor Shifter {
     private var toestand = Shiftertoestand.los
     /// Hoeveel groeten er sinds het verbinden zonder antwoord bleven.
     private var onbeantwoord = 0
-    /// Blijft staan als de verbinding wegvalt. Zit de knop daarna nog vast, dan
-    /// is dat dezelfde druk.
+    /// Onleesbare berichten sinds het verbinden. Leeg zodra er één wel te lezen was.
+    private var onleesbaar: Int? = 0
+    /// Blijft staan als de verbinding wegvalt, tot `Limieten.zelfdeDruk`.
     private var ingedrukt: Set<Schakelstap> = []
+    /// Gevuld tot het eerste knopbericht na het verbinden.
+    private var weggevallenOp: Duration?
     /// Gaat omhoog bij elke stap, zodat een oude wachttijd niets meer doet.
     private var stap = 0
 
-    public init(radio: any Trainerradio, limieten: Limieten = Limieten()) {
+    /// - Parameter tijd: de verstreken tijd van een klok.
+    public init(
+        radio: any Trainerradio, limieten: Limieten = Limieten(),
+        tijd: @escaping @Sendable () -> Duration = FtmsTrainer.systeemtijd()
+    ) {
         self.radio = radio
         self.limieten = limieten
+        self.tijd = tijd
         (toestanden, meldToestand) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
         (stappen, meldStap) = AsyncStream.makeStream()
         let berichten = radio.berichten
@@ -87,6 +101,8 @@ public actor Shifter {
         wilVerbonden = false
         stap += 1
         isVerbonden = false
+        ingedrukt = []
+        weggevallenOp = nil
         radio.verbreek()
     }
 
@@ -105,10 +121,11 @@ public actor Shifter {
     }
 
     private func groet() {
+        let wachtOpAntwoord = toestand == .verbinden || toestand == .zwijgt
         // Eén gemiste groet kan toeval zijn.
-        if onbeantwoord >= 2 { zet(.zwijgt) }
-        if toestand != .verbonden { onbeantwoord += 1 }
-        if toestand != .verbonden || moetWakkerBlijven.staat { radio.schrijf(Zwiftprotocol.groet) }
+        if wachtOpAntwoord, onbeantwoord >= 2 { zet(.zwijgt) }
+        if wachtOpAntwoord { onbeantwoord += 1 }
+        if wachtOpAntwoord || moetWakkerBlijven.staat { radio.schrijf(Zwiftprotocol.groet) }
         na(limieten.tussenGroeten) { $0.groet() }
     }
 
@@ -132,24 +149,33 @@ public actor Shifter {
             guard wilVerbonden, !isVerbonden else { return }
             isVerbonden = true
             onbeantwoord = 0
+            onleesbaar = 0
             if case .fout = toestand { zet(.verbinden) }
             groet()
         case .mislukt(let fout): mislukt(fout)
         case .verbroken:
             guard isVerbonden else { return }
             isVerbonden = false
+            weggevallenOp = weggevallenOp ?? tijd()
             if wilVerbonden { probeer() }
         case .antwoord(let data):
             guard isVerbonden else { return }
             switch Shifterantwoord(data) {
-            case .groet: zet(.verbonden)
+            case .groet: if toestand != .onleesbaar { zet(.verbonden) }
             case .ontgrendelen:
                 stop()
                 zet(.ontgrendelen)
             case .anders: break
             }
         case .knoppen(let data):
-            guard isVerbonden, let bericht = Knopbericht(data) else { return }
+            guard isVerbonden else { return }
+            guard let bericht = Knopbericht(data) else {
+                // Een paar onbekende berichten horen erbij, zoals een logregel.
+                onleesbaar = onleesbaar.map { $0 + 1 }
+                if onleesbaar ?? 0 >= 10 { zet(.onleesbaar) }
+                return
+            }
+            onleesbaar = nil
             zet(.verbonden)
             if case .ingedrukt(let nieuw) = bericht { verwerk(nieuw) }
         case .geschreven, .nietGeschreven, .status, .fietsdata, .vermogensmeting, .hartslagmeting:
@@ -159,6 +185,8 @@ public actor Shifter {
 
     /// Alleen van los naar ingedrukt telt.
     private func verwerk(_ nieuw: Set<Schakelstap>) {
+        if let weg = weggevallenOp, tijd() - weg > limieten.zelfdeDruk { ingedrukt = [] }
+        weggevallenOp = nil
         for stap in [Schakelstap.zwaarder, .lichter]
         where nieuw.contains(stap) && !ingedrukt.contains(stap) {
             meldStap.yield(stap)

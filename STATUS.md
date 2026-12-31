@@ -138,7 +138,7 @@ Over de shifters:
 
 - `Shifter` houdt de verbinding vast en meldt elke druk één keer in `stappen`. `Knopbericht` leest de bytes, `Zwiftprotocol` kent de diensten.
 - `Apparatuur.beginSchakelen` geeft aan wat een druk doet. Buiten een rit is dat leeg. `Rijder.stopSchakelen` zet de sneltoetsen en de shifters samen uit.
-- Wat er is ingedrukt, blijft bewaard als de verbinding wegvalt. Anders telt een vastgehouden knop na het verbinden dubbel.
+- Wat er is ingedrukt, blijft tot 5 seconden bewaard als de verbinding wegvalt. Anders telt een vastgehouden knop na het verbinden dubbel.
 - Alleen tijdens een rit stuurt de app elke 3 seconden `RideOn`. Daarbuiten mag de Click slapen, voor zijn batterij.
 - `Proefshifter` is de nagebootste Click voor de tests.
 
@@ -209,7 +209,7 @@ En de test van stap 9, met je Zwift Click. Die duurt 5 minuten. Zonder gekozen t
 1. Sluit Zwift en Zwift Companion, ook op je telefoon.
 2. Open RitEiland, druk op Command + komma, klik op **Zoek shifters** en druk op een knop van de Click. Goed is: `Zwift Click` staat binnen 30 seconden in de lijst.
 3. Klik op **Kies** en druk nog een keer op een knop. Goed is: een groen bolletje met `Verbonden`.
-4. Kies in het hoofdvenster `50min 120-135W` en klik op **Start**. Heb je een Kickr gekozen, trap dan mee. Druk 2 keer kort op +. Goed is: in het eiland staat `+10 W`.
+4. Kies in het hoofdvenster `50min 120-135W` en klik op **Start**. Heb je een Kickr gekozen, trap dan mee. Staat er onderaan niet `Zwift Click: verbonden`, druk dan 1 keer om hem te wekken en wacht tot het er staat. Druk daarna 2 keer kort op +. Goed is: in het eiland staat `+10 W`.
 5. Houd − 3 seconden vast. Goed is: er staat `+5 W`, dus maar één stap.
 6. Schakel 3 minuten niet en druk dan 1 keer op +. Goed is: er staat meteen `+10 W`.
 

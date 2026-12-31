@@ -21,17 +21,18 @@ Alle kenmerken eindigen op `-19ca-4651-86e5-fa29dcdd09d1`.
 |---|---|
 | Vinden | Fabrikant `0x094A`, daarna soort `9`. Soort `10` en `11` zijn de v2 en worden overgeslagen [7][13] |
 | Aanmelden | Op `00000002` (knoppen) en `00000004` (antwoorden). Dienst `00000001`, of `FC82` bij nieuwere apparaten |
-| Aanzetten | Schrijf `RideOn` op `00000003`. Het antwoord begint ook met `RideOn` [7][13][14] |
-| Knoppen | `37 08 pp 10 mm`: veld 1 is plus, veld 2 is min. 0 is ingedrukt, 1 is los [6][13] |
+| Aanzetten | Schrijf `RideOn` op `00000003`. Het antwoord begint ook met `RideOn` [13][14][16] |
+| Knoppen | `37 08 pp 10 mm`: veld 1 is plus, veld 2 is min. 0 is ingedrukt, 1 is los [6][13][16] |
 | Rust | `15` en `19` zeggen niets over de knoppen |
 | Wakker houden | Tijdens een rit elke 3 seconden `RideOn` [6] |
 | Ontgrendelen | Begint het antwoord met `FF`, dan stopt RitEiland met een melding [6] |
 
 Keuzes waar de bronnen verschillen:
 
-- Click2keyboard schrijft `RideOn 02 03` en daarna `00 08 00` en `00 08 10` [6]. Twee andere bronnen noemen voor de eerste Click alleen `RideOn` [13][14]. RitEiland doet dat laatste.
+- Click2keyboard schrijft `RideOn 02 03` en daarna `00 08 00` en `00 08 10` [6]. Een eigenaar van de eerste Click zag dat alleen `RideOn` genoeg is, en dat de knoppen dan zonder versleuteling binnenkomen [16]. RitEiland doet dat laatste.
 - Volgens click2keyboard houdt `RideOn` de Click wakker [6]. Bij de v2 hielp dat volgens een meting niet [15]. Slaapt hij toch, dan wekt de eerste druk hem alleen. RitEiland verbindt dan opnieuw en de volgende druk telt.
-- Heel oude firmware van de Click versleutelt misschien [14]. Dan staat er `Verbonden, maar hij antwoordt niet`.
+- Heel oude firmware van de Click versleutelt misschien [14]. RitEiland kan dat niet lezen. Na 10 onleesbare berichten zegt Instellingen dat.
+- Valt de verbinding weg terwijl je drukt, en is de knop binnen 5 seconden weer ingedrukt te zien, dan telt dat als dezelfde druk. Laat je in die tijd los en druk je opnieuw, dan gaat die ene druk verloren. Liever één stap te weinig dan één te veel.
 
 Er is geen code van anderen overgenomen, alleen de beschrijving van de berichten.
 
@@ -143,3 +144,4 @@ Alle gelezen op 31 december 2026.
 13. [zwift-play-remote, beschrijving van het protocol](https://github.com/MarcelCode/zwift-play-remote/blob/main/docs/protocol.md). Geen licentie, dus geen code overnemen. De maker testte alleen de v2 op een apparaat
 14. [zwiftclickpair](https://github.com/JustFabi/zwiftclickpair), MIT
 15. [GearUp](https://github.com/OBellon/GearUp), MIT, gemeten aan een Click v2
+16. [Gesprek bij zwiftplay, februari 2024](https://github.com/ajchellew/zwiftplay/pull/3), met de bytes van een echte eerste Click

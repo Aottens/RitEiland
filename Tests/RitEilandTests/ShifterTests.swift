@@ -57,6 +57,20 @@ private let click = GevondenApparaat(id: UUID(), naam: "Zwift Click")
         #expect(!apparatuur.shifters.zoekt)
     }
 
+    @Test func eenVergetenShifterBlijftNietInHetGeheugen() async throws {
+        weak var zwak: Proefshifter?
+        let apparatuur = Apparatuur(
+            opslag: metClick(), maakShifterradio: { _ in
+                let radio = Proefshifter()
+                zwak = radio
+                return radio
+            })
+        apparatuur.begin()
+        try await wachtTot { apparatuur.shiftertoestanden[click.id] == .verbonden }
+        apparatuur.vergeetShifter(click)
+        try await wachtTot { zwak == nil }
+    }
+
     @Test func schakelenInEenRitVasthoudenWegEnTerug() async throws {
         let radio = Proefshifter()
         let apparatuur = proefapparatuur(opslag: metClick(), shifterradios: [click.id: radio])
