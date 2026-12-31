@@ -262,6 +262,9 @@ private actor MetVerseData: Trainer {
     func stelDoelIn(_ doel: Doelvermogen) async throws(Trainerfout) {
         try await trainer.stelDoelIn(doel)
     }
+    func stelDoelInZodraVerbonden(_ doel: Doelvermogen) async {
+        await trainer.stelDoelInZodraVerbonden(doel)
+    }
     func meet() async throws(Trainerfout) -> Meting {
         await trainer.verwerk(.fietsdata(radio.fietsdata(op: klok.sindsBegin)))
         return try await trainer.meet()
@@ -331,7 +334,7 @@ private actor Testmeter {
                     waardes: EilandWaardes(
                         doel: 80, gemeten: seconde < 150 ? 80 : nil, cadans: nil, hartslag: nil,
                         resterend: stand.resterendInBlok),
-                    isPauze: false, stand: stand, trainerfout: nil))
+                    pauze: nil, stand: stand, trainerfout: nil))
         }
         #expect(test.uitslagen[0].gemiddeld == nil)
     }

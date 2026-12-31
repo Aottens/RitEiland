@@ -14,6 +14,7 @@ private actor Doelen: Trainer {
         try await trainer.stelDoelIn(doel)
         alle.append(doel.watt)
     }
+    func stelDoelInZodraVerbonden(_ doel: Doelvermogen) {}
     func meet() async throws(Trainerfout) -> Meting { try await trainer.meet() }
 }
 

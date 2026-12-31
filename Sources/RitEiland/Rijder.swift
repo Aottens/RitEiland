@@ -69,7 +69,8 @@ final class Rijder {
 
     var ftp: Int { apparatuur.instellingen.ftp }
     var trainertest: Training { Trainertest.training(ftp: ftp) }
-    var isPauze: Bool { beeld?.isPauze ?? begintInPauze }
+    /// De gebruiker koos zelf Pauze. De knop is dan Verder.
+    var isZelfGepauzeerd: Bool { beeld.map { $0.pauze == .zelf } ?? begintInPauze }
 
     var isBezig: Bool { training != nil }
 
@@ -86,7 +87,9 @@ final class Rijder {
         let speler = Ritspeler(
             rit: Rit(
                 training: training, ftp: instellingen.ftp, grenzen: instellingen.grenzen,
-                schakelstap: instellingen.schakelstap),
+                schakelstap: instellingen.schakelstap,
+                rustwatt: instellingen.rustwatt, pauzeNa: .seconds(instellingen.pauzeNa),
+                terugIn: .seconds(instellingen.terugIn)),
             trainer: maakTrainer?() ?? apparatuur.trainer ?? Self.nagebootst(), klok: klok)
         self.speler = speler
         bezetteToetsen = toetsenbord.legVast([
@@ -140,11 +143,12 @@ final class Rijder {
     }
 
     /// Voor het afsluiten van de app: stopt de rit en wacht tot de trainer het
-    /// rustdoel heeft. Daarna begint er geen nieuwe rit meer.
+    /// rustdoel heeft, ook als hij nog terug moet komen. Daarna begint er geen nieuwe rit meer.
     func sluitAf() async {
         isAfgesloten = true
         stop()
         await taak?.value
+        await apparatuur.trainer?.wachtOpOpenstaandDoel()
         await apparatuur.trainer?.verbreek()
     }
 
@@ -160,7 +164,7 @@ final class Rijder {
                 isNagebootst: apparatuur.instellingen.trainer == nil)
         }
         stand.waardes = beeld.waardes
-        stand.isPauze = beeld.isPauze
+        stand.pauze = beeld.pauze
         if !venster.isZichtbaar { venster.toon() }
     }
 

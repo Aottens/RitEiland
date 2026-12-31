@@ -21,11 +21,12 @@ struct Instellingenvenster: View {
             Group {
                 trainer
                 rijden
+                pauze
             }
             .disabled(rijder.isBezig)
         }
         .formStyle(.grouped)
-        .frame(width: 500, height: 480)
+        .frame(width: 500, height: 640)
         .onDisappear { apparatuur.stopMetZoeken() }
     }
 
@@ -83,10 +84,10 @@ struct Instellingenvenster: View {
 
     private var rijden: some View {
         Section("Rijden") {
-            Wattveld(
+            Getalveld(
                 naam: "FTP", uitleg: "De trainingen rekenen in delen hiervan.",
                 waarde: $apparatuur.instellingen.ftp, bereik: Instellingen.ftpBereik, stap: 5)
-            Wattveld(
+            Getalveld(
                 naam: "Stap bij schakelen", uitleg: "Zo veel verandert één klik het doel.",
                 waarde: $apparatuur.instellingen.schakelstap,
                 bereik: Instellingen.schakelstapBereik, stap: 1)
@@ -99,20 +100,40 @@ struct Instellingenvenster: View {
                 Text("Sneltoetsen")
                 Text("Werken alleen tijdens een rit, en gaan dan voor op andere apps.")
             }
-            Wattveld(
+            Getalveld(
                 naam: "Maximum vermogen", uitleg: "Het doel komt hier nooit boven.",
                 waarde: $apparatuur.instellingen.hoogsteDoel,
                 bereik: Instellingen.hoogsteDoelBereik, stap: 50)
         }
     }
+
+    // MARK: Pauze
+
+    private var pauze: some View {
+        Section("Pauze") {
+            Getalveld(
+                naam: "Pauze na niet trappen", uitleg: "Daarna staat de klok stil.",
+                waarde: $apparatuur.instellingen.pauzeNa,
+                bereik: Instellingen.pauzeNaBereik, stap: 1, eenheid: "s")
+            Getalveld(
+                naam: "Doel in pauze", uitleg: "Ook na de laatste seconde en na Stop.",
+                waarde: $apparatuur.instellingen.rustwatt,
+                bereik: Instellingen.rustwattBereik, stap: 5)
+            Getalveld(
+                naam: "Terug naar het blok", uitleg: "Zo geleidelijk stijgt het doel na een pauze.",
+                waarde: $apparatuur.instellingen.terugIn,
+                bereik: Instellingen.terugInBereik, stap: 1, eenheid: "s")
+        }
+    }
 }
 
-private struct Wattveld: View {
+private struct Getalveld: View {
     let naam: String
     let uitleg: String
     @Binding var waarde: Int
     let bereik: ClosedRange<Int>
     let stap: Int
+    var eenheid = "W"
 
     var body: some View {
         LabeledContent {
@@ -122,12 +143,12 @@ private struct Wattveld: View {
                     .multilineTextAlignment(.trailing)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 64)
-                Text("W").foregroundStyle(.secondary)
+                Text(eenheid).foregroundStyle(.secondary)
                 Stepper(naam, value: $waarde, in: bereik, step: stap).labelsHidden()
             }
         } label: {
             Text(naam)
-            Text(verbatim: "\(uitleg) \(bereik.lowerBound) tot \(bereik.upperBound) W.")
+            Text(verbatim: "\(uitleg) \(bereik.lowerBound) tot \(bereik.upperBound) \(eenheid).")
         }
     }
 }

@@ -1,10 +1,13 @@
 /// Alles wat de vensters tijdens een rit laten zien.
 public struct Ritbeeld: Equatable, Sendable {
     public let waardes: EilandWaardes
-    public let isPauze: Bool
+    /// Leeg als de rit loopt.
+    public let pauze: Pauzereden?
     public let stand: Ritstand
     /// Waarom de trainer nu niet meet of het doel niet aanneemt.
     public let trainerfout: Trainerfout?
+
+    public var isPauze: Bool { pauze != nil }
 }
 
 /// Speelt een training af op een trainer: stuurt het doel en leest de metingen.
@@ -32,19 +35,22 @@ public actor Ritspeler<Tijd: Clock> where Tijd.Duration == Duration {
     public func lichter() { rit.lichter() }
     public func zetVerschilTerug() { rit.zetVerschilTerug() }
 
+    /// Schakelt alleen de eigen pauze om. Staat de rit om een andere reden
+    /// stil, dan maakt dit er een eigen pauze van, die niet vanzelf eindigt.
     /// Kan ook al voordat de rit begint. Dan begint hij in pauze.
     public func pauzeOfVerder() {
         if !isBegonnen {
             begintInPauze.toggle()
-        } else if rit.looptNu {
-            rit.pauzeer(op: klok.now)
-        } else {
+        } else if rit.pauze == .zelf {
             rit.start(op: klok.now)
+        } else {
+            rit.pauzeer(op: klok.now)
         }
     }
 
     /// Rijdt de training tot het eind, of tot de taak wordt geannuleerd.
-    /// De trainer krijgt daarna in beide gevallen het rustdoel.
+    /// De trainer krijgt daarna in beide gevallen het rustdoel. Is hij dan weg,
+    /// dan krijgt hij het zodra hij terug is.
     ///
     /// - Parameter stap: zo vaak wordt er gestuurd, gemeten en getekend.
     public func speel(
@@ -54,7 +60,9 @@ public actor Ritspeler<Tijd: Clock> where Tijd.Duration == Duration {
         if Task.isCancelled { return }
         try await trainer.verbind()
         isBegonnen = true
-        if !begintInPauze { rit.start(op: klok.now) }
+        if begintInPauze { rit.pauzeer(op: klok.now) } else { rit.start(op: klok.now) }
+        // Wordt er nog niet getrapt, dan is het eerste doel meteen het rustdoel.
+        _ = await meet()
         var volgende = klok.now
         while !Task.isCancelled {
             let beeld = await werkBij()
@@ -66,9 +74,12 @@ public actor Ritspeler<Tijd: Clock> where Tijd.Duration == Duration {
         }
         // Eén keer opnieuw, want anders blijft de trainer op het laatste doel staan.
         for _ in 0..<2 where await !heeft(rit.rustdoel) { await stuur(rit.rustdoel) }
+        if await !heeft(rit.rustdoel) { await trainer.stelDoelInZodraVerbonden(rit.rustdoel) }
     }
 
     private func heeft(_ doel: Doelvermogen) async -> Bool {
+        // Het nummer verandert pas bij de volgende verbinding.
+        guard await trainer.isVerbonden else { return false }
         let sessie = await trainer.sessie
         return gestuurd.map { $0 == (doel, sessie) } ?? false
     }
@@ -87,8 +98,20 @@ public actor Ritspeler<Tijd: Clock> where Tijd.Duration == Duration {
         }
     }
 
+    /// Leest de trainer uit en laat de rit weten of er wordt getrapt.
+    private func meet() async -> (Meting?, Trainerfout?) {
+        do {
+            let meting = try await trainer.meet()
+            rit.verwerk(meting, op: klok.now)
+            return (meting, nil)
+        } catch {
+            rit.trainerIsWeg(op: klok.now)
+            return (nil, error)
+        }
+    }
+
     private func werkBij() async -> Ritbeeld {
-        let doel = rit.looptNu ? rit.stand(op: klok.now).doel : rit.rustdoel
+        let doel = rit.doel(op: klok.now)
         if await !heeft(doel) {
             let sessie = await trainer.sessie
             // Een nieuwe verbinding krijgt het doel meteen.
@@ -96,16 +119,15 @@ public actor Ritspeler<Tijd: Clock> where Tijd.Duration == Duration {
                 await stuur(doel)
             }
         }
-        var meting: Meting?
-        var meetfout: Trainerfout?
-        do { meting = try await trainer.meet() } catch { meetfout = error }
+        let (meting, meetfout) = await meet()
         // Sturen kan seconden duren. Het beeld gaat over nu.
-        let stand = rit.stand(op: klok.now)
+        let nu = klok.now
+        let stand = rit.stand(op: nu)
         return Ritbeeld(
             waardes: EilandWaardes(
-                doel: stand.doel.watt, gemeten: meting?.vermogen, cadans: meting?.cadans,
+                doel: rit.doel(op: nu).watt, gemeten: meting?.vermogen, cadans: meting?.cadans,
                 hartslag: nil, resterend: stand.resterendInBlok, verschil: rit.verschil,
                 volgendDoel: stand.volgendDoel?.watt),
-            isPauze: !rit.looptNu, stand: stand, trainerfout: meetfout ?? mislukt?.fout)
+            pauze: rit.pauze, stand: stand, trainerfout: meetfout ?? mislukt?.fout)
     }
 }
