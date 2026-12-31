@@ -1,8 +1,41 @@
 # Knoppen op het stuur, zonder Zwift
 
-Uitgezocht op 31 december 2026. Alleen gelezen, niets geprobeerd en niets gebouwd.
+Uitgezocht op 31 december 2026. Alles komt van anderen. Op een echt apparaat is nog niets geprobeerd.
 
-## Conclusie
+## Besluit en stand
+
+De eigenaar heeft een Zwift Click van de eerste versie en twee Zwift Play-controllers, kent het bezwaar uit de voorwaarden van Zwift en wil ze toch gebruiken.
+
+- **Zwift Click, eerste versie:** gebouwd, alleen nagebootst getest. Zie hieronder.
+- **Zwift Play:** volgt in een eigen PR.
+- **Zwift Click v2:** komt er niet bij.
+- Ontgrendelen via de servers van Zwift doet RitEiland nooit, en het vraagt nooit om een Zwift-wachtwoord.
+
+De rest van dit stuk is het onderzoek van voor dit besluit.
+
+## Hoe RitEiland met de eerste Click praat
+
+Alle kenmerken eindigen op `-19ca-4651-86e5-fa29dcdd09d1`.
+
+| Stap | Wat |
+|---|---|
+| Vinden | Fabrikant `0x094A`, daarna soort `9`. Soort `10` en `11` zijn de v2 en worden overgeslagen [7][13] |
+| Aanmelden | Op `00000002` (knoppen) en `00000004` (antwoorden). Dienst `00000001`, of `FC82` bij nieuwere apparaten |
+| Aanzetten | Schrijf `RideOn` op `00000003`. Het antwoord begint ook met `RideOn` [7][13][14] |
+| Knoppen | `37 08 pp 10 mm`: veld 1 is plus, veld 2 is min. 0 is ingedrukt, 1 is los [6][13] |
+| Rust | `15` en `19` zeggen niets over de knoppen |
+| Wakker houden | Tijdens een rit elke 3 seconden `RideOn` [6] |
+| Ontgrendelen | Begint het antwoord met `FF`, dan stopt RitEiland met een melding [6] |
+
+Keuzes waar de bronnen verschillen:
+
+- Click2keyboard schrijft `RideOn 02 03` en daarna `00 08 00` en `00 08 10` [6]. Twee andere bronnen noemen voor de eerste Click alleen `RideOn` [13][14]. RitEiland doet dat laatste.
+- Volgens click2keyboard houdt `RideOn` de Click wakker [6]. Bij de v2 hielp dat volgens een meting niet [15]. Slaapt hij toch, dan wekt de eerste druk hem alleen. RitEiland verbindt dan opnieuw en de volgende druk telt.
+- Heel oude firmware van de Click versleutelt misschien [14]. Dan staat er `Verbonden, maar hij antwoordt niet`.
+
+Er is geen code van anderen overgenomen, alleen de beschrijving van de berichten.
+
+## Conclusie van het onderzoek
 
 - **Een Zwift Click werkt technisch zonder Zwift**, volgens makers van andere apps. De eerste versie is het eenvoudigst. Bij de tweede versie zit er een slot op de linker knop.
 - **De voorwaarden van Zwift verbieden het** om de beveiliging of firmware van een verbonden apparaat na te bouwen of te omzeilen, ook voor gebruik met een andere app. Dat is het grootste bezwaar. Of dat ook geldt zonder Zwift-account, is niet zeker.
@@ -81,7 +114,7 @@ De licentie van een project zegt niets over de voorwaarden van Zwift.
    - v2: eerst meten of de rechter knop alleen verbonden blijft, zonder ontgrendelen. Zo niet, dan stoppen.
 3. Heb je er geen, koop er dan geen. Probeer eerder een Bluetooth-toetsenbordje.
 
-Bouwen begint pas na jouw keuze.
+Dit advies is ingehaald door het besluit bovenaan.
 
 ## Niet zeker
 
@@ -89,7 +122,7 @@ Bouwen begint pas na jouw keuze.
 - Of de eerste versie op een Mac werkt. BikeControl zegt van wel [1]. Een beschreven test op een Mac heb ik niet gevonden. De bytes komen uit click2keyboard, dat alleen op Windows draait [6].
 - Of de rechter knop van de v2 echt zonder de linker kan.
 - Niemand schrijft op hoe stabiel de verbinding is tijdens een rit van een uur.
-- Niets hiervan is met RitEiland geprobeerd.
+- Niets hiervan is met RitEiland op een echt apparaat geprobeerd.
 
 ## Bronnen
 
@@ -107,3 +140,6 @@ Alle gelezen op 31 december 2026.
 10. [OpenBikeControl](https://openbikecontrol.org/protocol)
 11. [BikeControl, lijst met apparaten](https://github.com/OpenBikeControl/bikecontrol)
 12. [Apparaten met OpenBikeControl](https://openbikecontrol.org/hardware)
+13. [zwift-play-remote, beschrijving van het protocol](https://github.com/MarcelCode/zwift-play-remote/blob/main/docs/protocol.md). Geen licentie, dus geen code overnemen. De maker testte alleen de v2 op een apparaat
+14. [zwiftclickpair](https://github.com/JustFabi/zwiftclickpair), MIT
+15. [GearUp](https://github.com/OBellon/GearUp), MIT, gemeten aan een Click v2

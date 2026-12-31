@@ -21,18 +21,30 @@ private let snelleHartslag: Hartslagmeter.Limieten = {
     return limieten
 }()
 
+private let snelleShifter: Shifter.Limieten = {
+    var limieten = Shifter.Limieten()
+    limieten.tussenPogingen = .milliseconds(20)
+    limieten.tussenGroeten = .milliseconds(100)
+    return limieten
+}()
+
 /// Eigen plek voor de instellingen en nooit echte Bluetooth.
 @MainActor
 func proefapparatuur(
     opslag: Instellingenopslag? = nil, zoeker: Proefzoeker = Proefzoeker(),
     limieten: FtmsTrainer.Limieten = .init(), zoektijd: Duration = .seconds(30),
     radio: Proefradio = Proefradio(), hartslagzoeker: Proefzoeker = Proefzoeker(),
-    hartslagradio: Proefhartslagmeter = Proefhartslagmeter()
+    hartslagradio: Proefhartslagmeter = Proefhartslagmeter(),
+    shifterzoeker: Proefzoeker = Proefzoeker(),
+    shifterradios: [UUID: Proefshifter] = [:]
 ) -> Apparatuur {
     Apparatuur(
         opslag: opslag ?? proefopslag(), zoeker: zoeker, hartslagzoeker: hartslagzoeker,
+        shifterzoeker: shifterzoeker,
         maakRadio: { _ in radio }, maakHartslagradio: { _ in hartslagradio },
-        limieten: limieten, hartslaglimieten: snelleHartslag, zoektijd: zoektijd)
+        maakShifterradio: { shifterradios[$0] ?? Proefshifter() },
+        limieten: limieten, hartslaglimieten: snelleHartslag, shifterlimieten: snelleShifter,
+        zoektijd: zoektijd)
 }
 
 /// Bewaart alleen in het geheugen.

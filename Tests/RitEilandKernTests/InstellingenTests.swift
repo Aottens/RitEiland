@@ -28,12 +28,14 @@ import Testing
         try metPlek { plek in
             let trainer = GevondenApparaat(id: UUID(), naam: "KICKR CORE 1234")
             let nieuw = Instellingen(ftp: 210, schakelstap: 10, hoogsteDoel: 400, pauzeNa: 5, rustwatt: 60, terugIn: 0,
-                trainer: trainer, hartslagmeter: GevondenApparaat(id: UUID(), naam: "Band 12"))
+                trainer: trainer, hartslagmeter: GevondenApparaat(id: UUID(), naam: "Band 12"),
+                shifters: [GevondenApparaat(id: UUID(), naam: "Zwift Click")])
             Instellingenopslag(plek).bewaar(nieuw)
             #expect(Instellingenopslag(plek).lees() == nieuw)
             Instellingenopslag(plek).bewaar(Instellingen())
             #expect(Instellingenopslag(plek).lees().trainer == nil)
             #expect(Instellingenopslag(plek).lees().hartslagmeter == nil)
+            #expect(Instellingenopslag(plek).lees().shifters.isEmpty)
         }
     }
 

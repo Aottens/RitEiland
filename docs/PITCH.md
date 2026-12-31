@@ -76,7 +76,7 @@ In erg-modus houdt de trainer het vermogen vast, dus een andere versnelling maak
 - Een nieuwe training begint weer op 0 W verschil. Het .zwo-bestand verandert niet.
 - Tijdens een pauze blijft het verschil bewaard.
 - Bediening: knoppen in het eiland en sneltoetsen die ook werken als de video de focus heeft. Voorstel: Control + Option + pijl omhoog of omlaag.
-- Knoppen op het stuur, zoals een Zwift Click, komen later. Eerst uitzoeken of ik er een heb en of die zonder Zwift werkt.
+- Knoppen op het stuur, zoals een Zwift Click, komen na stap 8. Zie [SHIFTERS.md](SHIFTERS.md).
 
 ## Gedrag als er iets misgaat
 
@@ -156,7 +156,7 @@ Stap 1 komt eerst omdat het eiland het belangrijkste is en de grootste onzekerhe
 ## Nog niet bekend
 
 - Of het een Kickr Core 1 of 2 is, en welke firmware erop staat.
-- Of ik een Zwift Click heb, en welke versie.
+- Welke firmware er op mijn Zwift Click en mijn twee Zwift Play-controllers staat.
 - Welke hartslagband of welk horloge ik gebruik.
 
 Geen van deze punten houdt de basis tegen. Een betaald Apple-ontwikkelaarsaccount lijkt niet nodig voor gebruik op eigen Macs.

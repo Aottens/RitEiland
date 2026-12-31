@@ -3,8 +3,8 @@ import Observation
 import RitEilandKern
 import TrainerBluetooth
 
-/// De instellingen, de gekozen trainer en de gekozen hartslagmeter. Het
-/// instellingenvenster toont dit.
+/// De instellingen, de gekozen trainer, de gekozen hartslagmeter en de gekozen
+/// shifters. Het instellingenvenster toont dit.
 @MainActor
 @Observable
 final class Apparatuur {
@@ -13,39 +13,55 @@ final class Apparatuur {
     /// Van de trainer.
     private(set) var toestand = Trainertoestand.los
     private(set) var hartslagtoestand = Trainertoestand.los
+    /// Per gekozen shifter.
+    private(set) var shiftertoestanden: [UUID: Shiftertoestand] = [:]
     let trainers: Zoeklijst
     let hartslagmeters: Zoeklijst
+    let shifters: Zoeklijst
 
     /// Leeg als er geen trainer is gekozen.
     @ObservationIgnored private(set) var trainer: FtmsTrainer?
     /// Leeg als er geen hartslagmeter is gekozen.
     @ObservationIgnored private(set) var hartslagmeter: Hartslagmeter?
+    @ObservationIgnored private var verbondenShifters: [UUID: Shifter] = [:]
+    /// Wat een druk op een shifter doet. Leeg buiten een rit: een druk doet dan niets.
+    @ObservationIgnored private var bijStap: (@MainActor (Schakelstap) -> Void)?
     /// Wacht tot een gestopte rit klaar is met de trainer.
     @ObservationIgnored var wachtOpRit: @MainActor () async -> Void = {}
 
     @ObservationIgnored private let opslag: Instellingenopslag
     @ObservationIgnored private let maakRadio: (UUID) -> any Trainerradio
     @ObservationIgnored private let maakHartslagradio: (UUID) -> any Apparaatradio
+    @ObservationIgnored private let maakShifterradio: (UUID) -> any Trainerradio
     @ObservationIgnored private let limieten: FtmsTrainer.Limieten
     @ObservationIgnored private let hartslaglimieten: Hartslagmeter.Limieten
+    @ObservationIgnored private let shifterlimieten: Shifter.Limieten
 
     init(
         opslag: Instellingenopslag, zoeker: any Apparaatzoeker = BluetoothZoeker(.trainer),
         hartslagzoeker: any Apparaatzoeker = BluetoothZoeker(.hartslagmeter),
+        shifterzoeker: any Apparaatzoeker = BluetoothZoeker(.shifter),
         maakRadio: @escaping (UUID) -> any Trainerradio = { BluetoothRadio(id: $0) },
         maakHartslagradio: @escaping (UUID) -> any Apparaatradio = {
             BluetoothRadio(id: $0, soort: .hartslagmeter)
         },
+        maakShifterradio: @escaping (UUID) -> any Trainerradio = {
+            BluetoothRadio(id: $0, soort: .shifter)
+        },
         limieten: FtmsTrainer.Limieten = .init(),
-        hartslaglimieten: Hartslagmeter.Limieten = .init(), zoektijd: Duration = .seconds(30)
+        hartslaglimieten: Hartslagmeter.Limieten = .init(),
+        shifterlimieten: Shifter.Limieten = .init(), zoektijd: Duration = .seconds(30)
     ) {
         self.opslag = opslag
         trainers = Zoeklijst(zoeker, zoektijd: zoektijd)
         hartslagmeters = Zoeklijst(hartslagzoeker, zoektijd: zoektijd)
+        shifters = Zoeklijst(shifterzoeker, zoektijd: zoektijd)
         self.maakRadio = maakRadio
         self.maakHartslagradio = maakHartslagradio
+        self.maakShifterradio = maakShifterradio
         self.limieten = limieten
         self.hartslaglimieten = hartslaglimieten
+        self.shifterlimieten = shifterlimieten
         instellingen = opslag.lees()
     }
 
@@ -55,11 +71,15 @@ final class Apparatuur {
         if let bewaard = instellingen.hartslagmeter, hartslagmeter == nil {
             verbindHartslagmeter(bewaard)
         }
+        for bewaard in instellingen.shifters where verbondenShifters[bewaard.id] == nil {
+            verbindShifter(bewaard)
+        }
     }
 
     func stopMetZoeken() {
         trainers.stop()
         hartslagmeters.stop()
+        shifters.stop()
     }
 
     // MARK: Trainer
@@ -137,5 +157,65 @@ final class Apparatuur {
         hartslagmeter = nil
         hartslagtoestand = .los
         Task { await oud.verbreek() }
+    }
+
+    // MARK: Shifters
+
+    /// Er kunnen er meer tegelijk zijn.
+    func kiesShifter(_ keuze: GevondenApparaat) {
+        // Nog een keer kiezen probeert het opnieuw als verbinden was gestopt.
+        if let shifter = verbondenShifters[keuze.id] {
+            Task { await shifter.houdVerbonden() }
+            return
+        }
+        instellingen.shifters.append(keuze)
+        verbindShifter(keuze)
+    }
+
+    func vergeetShifter(_ keuze: GevondenApparaat) {
+        instellingen.shifters.removeAll { $0.id == keuze.id }
+        shiftertoestanden[keuze.id] = nil
+        guard let oud = verbondenShifters.removeValue(forKey: keuze.id) else { return }
+        Task { await oud.verbreek() }
+    }
+
+    /// Vanaf nu doet een druk op een shifter dit, tot `stopSchakelen`.
+    func beginSchakelen(_ bijStap: @escaping @MainActor (Schakelstap) -> Void) {
+        self.bijStap = bijStap
+        houdShiftersWakker(true)
+    }
+
+    func stopSchakelen() {
+        bijStap = nil
+        houdShiftersWakker(false)
+    }
+
+    /// Voor het afsluiten van de app. Wacht nergens op.
+    func maakShiftersLos() {
+        for shifter in verbondenShifters.values { Task { await shifter.verbreek() } }
+    }
+
+    private func houdShiftersWakker(_ aan: Bool) {
+        for shifter in verbondenShifters.values { shifter.houdWakker(aan) }
+    }
+
+    private func verbindShifter(_ keuze: GevondenApparaat) {
+        let shifter = Shifter(radio: maakShifterradio(keuze.id), limieten: shifterlimieten)
+        verbondenShifters[keuze.id] = shifter
+        shiftertoestanden[keuze.id] = .los
+        shifter.houdWakker(bijStap != nil)
+        Task { [weak self, toestanden = shifter.toestanden] in
+            for await toestand in toestanden {
+                guard let self, self.verbondenShifters[keuze.id] === shifter else { return }
+                self.shiftertoestanden[keuze.id] = toestand
+            }
+        }
+        Task { [weak self, stappen = shifter.stappen] in
+            for await stap in stappen {
+                guard let self, self.verbondenShifters[keuze.id] === shifter else { return }
+                self.bijStap?(stap)
+            }
+        }
+        Task { await shifter.houdVerbonden() }
     }
 }

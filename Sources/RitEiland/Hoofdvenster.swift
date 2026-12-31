@@ -217,7 +217,9 @@ private struct Ritpaneel: View {
                 // Met een melding erbij past niet alles in het kleinste venster.
                 hoogte: (rijder.logfout == nil && rijder.bewaarfout == nil
                     && rijder.herstelfout == nil ? 140 : 80)
-                    - (rijder.apparatuur.instellingen.hartslagmeter == nil ? 0 : 20))
+                    - (rijder.apparatuur.instellingen.hartslagmeter == nil ? 0 : 20)
+                    // Een shifter erbij is ook een regel. Zo blijft er altijd een grafiek over.
+                    - 20 * CGFloat(min(rijder.apparatuur.instellingen.shifters.count, 2)))
             if wacht {
                 Text(rijder.isZelfGepauzeerd ? "De rit begint in pauze." : "De rit begint zo.")
                     .foregroundStyle(.secondary)
@@ -400,6 +402,11 @@ private struct TrainerRegel: View {
                 }
                 if let meter = apparatuur.instellingen.hartslagmeter {
                     Hartslagregel(naam: meter.naam, apparatuur: apparatuur)
+                }
+                ForEach(apparatuur.instellingen.shifters) { shifter in
+                    Shifterregel(
+                        naam: shifter.naam,
+                        toestand: apparatuur.shiftertoestanden[shifter.id] ?? .los)
                 }
             }
             Spacer()

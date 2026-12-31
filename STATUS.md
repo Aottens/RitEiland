@@ -93,9 +93,18 @@ Stap 8, hartslag, nagebootst getest:
 - De rit en de trainer wachten nooit op de hartslagmeter. Zonder hartslagmeter werkt alles zoals eerst.
 - Een rit op de nagebootste trainer heet `NAGEBOOTST …`, ook met een hartslagmeter erbij.
 
+Stap 9, deel 1, schakelen met een Zwift Click van de eerste versie, nagebootst getest:
+
+- Instellingen heeft een deel **Shifters**: zoeken, kiezen en vergeten. De keuze blijft bewaard. Er kunnen er meer tegelijk zijn.
+- Plus is zwaarder, min is lichter. Dat werkt alleen tijdens een rit en gaat langs dezelfde weg als de sneltoetsen.
+- Eén druk is één stap, ook als je de knop vasthoudt of als de verbinding tijdens de druk wegvalt.
+- Valt de Click weg, dan loopt de rit door en verbindt de app vanzelf opnieuw. De rit, de trainer en Command + Q wachten er nooit op.
+- Vraagt de Click om ontgrendeling door Zwift, dan staat dat in Instellingen, met een knop **Opnieuw**. De app stopt dan met proberen. Hij gebruikt nooit de servers van Zwift.
+- Zonder shifter werkt alles zoals eerst. De Click v2 komt bewust niet in de lijst.
+
 ## Loopt nu
 
-Niets. Het tweede deel van stap 8, het onderzoek naar shifters, staat in een eigen PR en gaat over `docs/SHIFTERS.md`.
+Stap 9, deel 2: Zwift Play, links en rechts. Komt in een eigen PR.
 
 Voor de volgende sessie:
 
@@ -124,6 +133,14 @@ Over de hartslag:
 - `BluetoothRadio` en `BluetoothZoeker` krijgen een `Apparaatsoort` mee: trainer of hartslagmeter.
 - `Proefhartslagmeter` is de nagebootste meter voor de tests.
 - `Ritverslag.Regel.hartslag` mag ontbreken. Een ouder logboek blijft dus leesbaar en `Kop.hoogsteVersie` is nog 1.
+
+Over de shifters:
+
+- `Shifter` houdt de verbinding vast en meldt elke druk één keer in `stappen`. `Knopbericht` leest de bytes, `Zwiftprotocol` kent de diensten.
+- `Apparatuur.beginSchakelen` geeft aan wat een druk doet. Buiten een rit is dat leeg. `Rijder.stopSchakelen` zet de sneltoetsen en de shifters samen uit.
+- Wat er is ingedrukt, blijft bewaard als de verbinding wegvalt. Anders telt een vastgehouden knop na het verbinden dubbel.
+- Alleen tijdens een rit stuurt de app elke 3 seconden `RideOn`. Daarbuiten mag de Click slapen, voor zijn batterij.
+- `Proefshifter` is de nagebootste Click voor de tests.
 
 ## Wacht op de eigenaar
 
@@ -187,8 +204,20 @@ En de test van stap 8, met je hartslagband of horloge. Die duurt 5 minuten. Zond
 
 Vertel ook welke band of welk horloge het is.
 
+En de test van stap 9, met je Zwift Click. Die duurt 5 minuten. Zonder gekozen trainer loopt de rit op de nagebootste.
+
+1. Sluit Zwift en Zwift Companion, ook op je telefoon.
+2. Open RitEiland, druk op Command + komma, klik op **Zoek shifters** en druk op een knop van de Click. Goed is: `Zwift Click` staat binnen 30 seconden in de lijst.
+3. Klik op **Kies** en druk nog een keer op een knop. Goed is: een groen bolletje met `Verbonden`.
+4. Kies in het hoofdvenster `50min 120-135W` en klik op **Start**. Heb je een Kickr gekozen, trap dan mee. Druk 2 keer kort op +. Goed is: in het eiland staat `+10 W`.
+5. Houd − 3 seconden vast. Goed is: er staat `+5 W`, dus maar één stap.
+6. Schakel 3 minuten niet en druk dan 1 keer op +. Goed is: er staat meteen `+10 W`.
+
+Gaat er iets mis, stuur dan de tekst bij de Click in Instellingen, en bij stap 6 hoeveel drukken er nodig waren.
+
 ## Nog niet getest op echte apparaten
 
+- Alles met een echte Zwift Click: zoeken, verbinden, schakelen, en of hij tijdens een lange rit wakker blijft. De bronnen spreken elkaar daarover tegen.
 - Alles met een echte hartslagmeter: zoeken, verbinden, meten en opnieuw verbinden. Sommige horloges krijgen na een tijd een ander nummer van macOS. Dan moet je hem opnieuw kiezen.
 - Een .fit van een echte rit, en het openen in Garmin Connect, Strava of een ander programma. Er is niets naar een website gestuurd.
 - Een echte stroomstoring tijdens een rit. Wel getest: het programma hard afbreken, en een logboek dat op een willekeurige plek is afgekapt.
@@ -200,11 +229,3 @@ Vertel ook welke band of welk horloge het is.
 - Alles met de Kickr Core en alles met echte Bluetooth: zoeken, toestemming vragen, verbinden, meten en sturen. De tests openen nooit Bluetooth.
 - Hoe snel de Kickr merkt dat je stopt. Komt de cadans uit Cycling Power, dan kan de pauze pas na ongeveer 6 seconden komen. Zwijgt een verbonden trainer tijdens het rijden, dan loopt de klok door.
 - Of deze Kickr de cadans via FTMS of via Cycling Power geeft. De app leest allebei.
-
-## Beslissing voor de eigenaar: knoppen op het stuur
-
-Uitgezocht, niets gebouwd: zie [docs/SHIFTERS.md](docs/SHIFTERS.md).
-
-- Een Zwift Click lijkt technisch te werken zonder Zwift. De voorwaarden van Zwift verbieden wel het ontleden en omzeilen van de beveiliging van zo'n apparaat. Of dat ook zonder account geldt, is niet zeker.
-- Advies: koop er geen. De sneltoetsen en de knoppen in het eiland kunnen al schakelen.
-- Vraag: heb je al een Click? Eén blokje met + en − is de eerste versie, twee blokjes met elk 5 knoppen is de v2. Zo niet, dan is dit klaar.
