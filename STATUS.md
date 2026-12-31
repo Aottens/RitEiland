@@ -181,6 +181,6 @@ En de test van stap 7, na een rit op de Kickr. Die duurt 5 minuten.
 
 Uitgezocht, niets gebouwd: zie [docs/SHIFTERS.md](docs/SHIFTERS.md).
 
-- Een Zwift Click lijkt technisch te werken zonder Zwift, maar de voorwaarden van Zwift verbieden het.
+- Een Zwift Click lijkt technisch te werken zonder Zwift. De voorwaarden van Zwift verbieden wel het ontleden en omzeilen van de beveiliging van zo'n apparaat. Of dat ook zonder account geldt, is niet zeker.
 - Advies: koop er geen. De sneltoetsen en de knoppen in het eiland kunnen al schakelen.
 - Vraag: heb je al een Click? Eén blokje met + en − is de eerste versie, twee blokjes met elk 5 knoppen is de v2. Zo niet, dan is dit klaar.
