@@ -3,8 +3,10 @@
 #
 #   ./install           bouwen, ondertekenen en installeren
 #   ./install --proef   alleen bouwen en controleren; installeert niets
+#   ./install --pkg 12  maakt uitvoer/RitEiland.pkg, versie 0.1.12; installeert niets
 #
-# Eenmalig nodig: een certificaat met de naam "RitEiland". Zie docs/INSTALLEREN.md.
+# Alleen ./install zelf heeft een certificaat nodig met de naam "RitEiland".
+# Zie docs/INSTALLEREN.md.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -14,14 +16,18 @@ bundel=".build/app/$naam.app"
 
 fout() { echo "FOUT: $*" >&2; exit 1; }
 
-proef=nee
+soort=installeren
 case "$#:${1:-}" in
     0:) ;;
-    1:--proef) proef=ja ;;
-    *) fout "gebruik: ./install of ./install --proef" ;;
+    1:--proef) soort=proef ;;
+    2:--pkg)
+        soort=pkg
+        [[ "$2" =~ ^[0-9]+$ ]] || fout "het versienummer moet een heel getal zijn, niet \"$2\""
+        ;;
+    *) fout "gebruik: ./install, ./install --proef of ./install --pkg <nummer>" ;;
 esac
 
-if [ "$proef" = ja ]; then
+if [ "$soort" != installeren ]; then
     identiteit="-"
 else
     # Kies op vingerafdruk, zodat er nooit twijfel is welk certificaat het is.
@@ -45,15 +51,54 @@ cp App/Info.plist "$bundel/Contents/Info.plist"
 cp "$map/$naam" "$bundel/Contents/MacOS/$naam"
 mkdir -p "$bundel/Contents/Resources/trainingen"
 cp trainingen/*.zwo "$bundel/Contents/Resources/trainingen/"
+if [ "$soort" = pkg ]; then
+    versie="$(plutil -extract CFBundleShortVersionString raw App/Info.plist).$2"
+    plutil -replace CFBundleShortVersionString -string "$versie" "$bundel/Contents/Info.plist"
+    plutil -replace CFBundleVersion -string "$2" "$bundel/Contents/Info.plist"
+fi
 plutil -lint -s "$bundel/Contents/Info.plist"
 
 echo "== Ondertekenen"
-codesign --force --sign "$identiteit" "$bundel"
+if [ "$soort" = pkg ]; then
+    # Zonder certificaat krijgt elke versie voor macOS een andere identiteit, en
+    # vraagt hij steeds opnieuw om Bluetooth. Daarom leggen we die hier zelf vast.
+    id=$(plutil -extract CFBundleIdentifier raw App/Info.plist)
+    codesign --force --sign - -r="designated => identifier \"$id\"" "$bundel"
+else
+    codesign --force --sign "$identiteit" "$bundel"
+fi
 codesign --verify --strict "$bundel"
 # Finder zet soms een verborgen bestand in de map. Dat telt niet mee.
 diff -r -x ".*" trainingen "$bundel/Contents/Resources/trainingen" || fout "de trainingen in de app kloppen niet"
 
-if [ "$proef" = ja ]; then
+if [ "$soort" = pkg ]; then
+    echo "== Pakket maken"
+    werk=.build/pkg
+    rm -rf "$werk"
+    mkdir -p "$werk/inhoud" uitvoer
+    ditto "$bundel" "$werk/inhoud/$naam.app"
+    pkgbuild --analyze --root "$werk/inhoud" "$werk/onderdeel.plist"
+    # Anders werkt macOS een kopie op een andere plek bij, zoals die in .build.
+    plutil -replace 0.BundleIsRelocatable -bool NO "$werk/onderdeel.plist"
+    # Anders kun je geen oudere versie terugzetten.
+    plutil -replace 0.BundleIsVersionChecked -bool NO "$werk/onderdeel.plist"
+    pkgbuild --root "$werk/inhoud" --component-plist "$werk/onderdeel.plist" \
+        --install-location /Applications --identifier "$id" --version "$versie" "$werk/app.pkg"
+    productbuild --distribution App/Pakket.xml --package-path "$werk" "uitvoer/$naam.pkg"
+
+    # Pak het weer uit en kijk of de app er heel uitkomt.
+    pkgutil --expand-full "uitvoer/$naam.pkg" "$werk/uitgepakt"
+    uit="$werk/uitgepakt/app.pkg/Payload/$naam.app"
+    codesign --verify --strict "$uit" || fout "de app in het pakket klopt niet"
+    codesign -d -r- "$uit" 2>&1 | grep -qF "designated => identifier \"$id\"" \
+        || fout "de app in het pakket heeft geen vaste identiteit"
+    [ "$(plutil -extract CFBundleShortVersionString raw "$uit/Contents/Info.plist")" = "$versie" ] \
+        || fout "de app in het pakket heeft de verkeerde versie"
+    echo "PAKKET: GOED. uitvoer/$naam.pkg, versie $versie. Niets geïnstalleerd."
+    exit 0
+fi
+
+if [ "$soort" = proef ]; then
     echo "PROEF: GOED. Niets geïnstalleerd en niet met je certificaat ondertekend."
     exit 0
 fi

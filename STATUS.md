@@ -11,7 +11,8 @@ De basis:
 - `swift run eiland-png` slaat het eiland met nep-uitsparing op als PNG.
 - `./check` bouwt en test alles, hier en op GitHub.
 - `main` neemt alleen wijzigingen aan waarvan de check slaagt.
-- `./install` en de uitleg voor het certificaat. Op de Mac mini alleen met `--proef` getest.
+- Na een merge naar `main` maakt GitHub een release met [RitEiland.pkg](https://github.com/Aottens/RitEiland/releases/latest/download/RitEiland.pkg). Het pakket is gebouwd en weer uitgepakt, maar nog nooit geïnstalleerd.
+- `./install` bouwt en installeert nog steeds zelf, met een eigen certificaat. Op de Mac mini alleen met `--proef` en `--pkg` getest.
 
 Stap 1, gebouwd maar nog niet goedgekeurd:
 
@@ -48,7 +49,7 @@ Stap 4, nagebootst getest:
 - Eigen trainingen staan bovenaan de lijst. Je kunt ze wijzigen en verwijderen. Verwijderd gaat naar de prullenmand.
 - Een training met herhalingen, % FTP, vaste watts en een opbouw is in de test bewaard, opnieuw geopend en helemaal gereden.
 - Mislukt het bewaren, dan blijft het oude bestand heel. Een onleesbaar bestand staat in de lijst met de reden.
-- De bestanden staan in `~/Library/Application Support/RitEiland/Trainingen`. `./install` raakt ze niet aan.
+- De bestanden staan in `~/Library/Application Support/RitEiland/Trainingen`. Een nieuwe versie raakt ze niet aan.
 
 Stap 5, nagebootst getest:
 
@@ -156,7 +157,7 @@ Over de shifters:
 
 Eén test, voor stap 3. Neem de MacBook mee naar de Kickr. Dit duurt ongeveer 15 minuten.
 
-1. Maak eenmalig het certificaat en draai `./install`. Zie [docs/INSTALLEREN.md](docs/INSTALLEREN.md). Goed is: de laatste regel is `KLAAR: /Applications/RitEiland.app`.
+1. Download [RitEiland.pkg](https://github.com/Aottens/RitEiland/releases/latest/download/RitEiland.pkg) en installeer het. macOS houdt het eerst tegen: zie [docs/INSTALLEREN.md](docs/INSTALLEREN.md). Goed is: RitEiland staat in de map Apps en opent.
 2. Sluit andere apps die de trainer gebruiken, ook op je telefoon. Zet de Kickr aan en trap even.
 3. Open RitEiland, druk op Command + komma en klik op **Zoek trainers**. Vraagt macOS om Bluetooth? Klik op **Sta toe**. Goed is: je Kickr staat in de lijst.
 4. Klik op **Kies**. Goed is: een groen bolletje met `Verbonden`.
@@ -246,6 +247,7 @@ Gaat er iets mis, stuur dan de namen uit de lijst en de tekst eronder in Instell
 - Een echte stroomstoring tijdens een rit. Wel getest: het programma hard afbreken, en een logboek dat op een willekeurige plek is afgekapt.
 
 - De sneltoetsen met een echte druk op de toetsen, ook boven een schermvullende serie. De tests sturen het bericht van macOS alleen naar zichzelf.
+- Het .pkg installeren, en of de toestemming voor Bluetooth na een nieuwe versie blijft.
 - Ondertekenen met het eigen certificaat.
 - Alles rond de echte uitsparing.
 - Het eiland boven een schermvullend programma. Op de Mac mini was dit niet te proberen: macOS zette het proefprogramma niet schermvullend.

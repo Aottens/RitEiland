@@ -37,5 +37,6 @@ grep -qE 'Test run with [1-9][0-9]* tests? .*passed' "$uitvoer" || fout "er zijn
 
 echo "== App bouwen, zonder te installeren"
 ./install --proef
+./install --pkg 0
 
 echo "CHECK: GOED"
