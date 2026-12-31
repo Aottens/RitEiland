@@ -95,7 +95,7 @@ Stap 8, hartslag, nagebootst getest:
 
 ## Loopt nu
 
-Stap 8, tweede deel: uitzoeken of shifters zonder Zwift werken.
+Niets. Het onderzoek naar shifters, het tweede deel van stap 8, heeft een eigen PR en komt in `docs/SHIFTERS.md`.
 
 Voor de volgende sessie:
 
