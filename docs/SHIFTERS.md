@@ -47,18 +47,18 @@ Vinden, aanmelden, `RideOn` en wakker houden gaan zoals bij de Click. De schakel
 | Knoppen | `07`: veld 1 is de kant (0 rechts, 1 links), veld 7 is de schakelknop [7] | `23`: veld 1 heeft 1 bit per knop [7][13] |
 | Ingedrukt | 0 | 0 |
 
-**Welke bits bij firmware 2.** De bronnen verschillen. Drie projecten gebruiken `0x100` of `0x200` voor links en `0x1000` of `0x2000` voor rechts [6][13][14]. Makinolo noemt in 2024 bij de Ride `0x200` en `0x400`, en `0x2000` en `0x4000` [7]. RitEiland neemt de eerste indeling. Die is gemeten aan een Click v2, niet aan een Play.
+**Welke bits bij firmware 2.** De bronnen verschillen. Drie projecten gebruiken `0x100` of `0x200` voor links en `0x1000` of `0x2000` voor rechts [6][13][14]. Makinolo noemt in 2024 bij de Ride `0x200` en `0x400`, en `0x2000` en `0x4000` [7]. RitEiland neemt de eerste indeling. Van `0x100` en `0x1000` staan er opgevangen bytes van een Click v2 in [13], niet van een Play. Klopt de indeling van Makinolo, dan schakelen Z en de aan/uit-knop links ook, en werkt een deel van de schakelknoppen niet.
 
-**Dubbele drukken.** Bij apparaten met dit bericht kan de ene kant ook de knoppen van de andere doorgeven. Komt dezelfde stap binnen 250 ms van twee apparaten, dan telt hij één keer.
+**Dubbele drukken.** Bij apparaten met dit bericht kan de ene kant ook de knoppen van de andere doorgeven. Komt dezelfde stap binnen 250 ms van twee apparaten, dan telt hij één keer. Dat heeft twee grenzen. Druk je binnen 250 ms op twee apparaten dezelfde kant op, dan telt dat als één stap. En houd je een knop vast terwijl de andere kant opnieuw verbindt, dan kan die ene druk twee keer tellen.
 
 **Is versleuteling nodig?** Waarschijnlijk niet, dus RitEiland kan het niet.
 
-- Vraag je met alleen `RideOn` om verbinding, dan stuurde een echte Play zijn knoppen onversleuteld. Hij moest daarvoor eerst opnieuw gestart worden [16]. Zwift-play-remote schrijft hetzelfde [13].
+- Vraag je met alleen `RideOn` om verbinding, dan stuurde een echte Play zijn knoppen onversleuteld. Hij moest daarvoor eerst gereset worden [16]. Waarschijnlijk is dat uit en weer aan, maar dat staat er niet bij. Zwift-play-remote schrijft hetzelfde [13].
 - Firmware 2 gebruikt het bericht van de Ride. Volgens Makinolo versleutelt Zwift dat niet meer [7].
-- Twee projecten spreken dit tegen: volgens hen stuurt de Play, of een deel van de firmware, alleen versleutelde knoppen [18][19]. De broncode van het eerste project is niet meer te vinden.
+- Twee projecten spreken dit tegen: volgens hen stuurt de Play, of een deel van de firmware, alleen versleutelde knoppen [18][19]. De broncode van het eerste project is niet meer te vinden. Het tweede is naar eigen zeggen nog niet op een echt apparaat geprobeerd.
 - Klopt dat laatste voor deze Play, dan zegt Instellingen dat de berichten onleesbaar zijn, of dat hij niet antwoordt. Versleuteling is dan een vervolgstap.
 
-**Firmware bijwerken: liever niet.** Zwift heeft versie 2.0.1 van de Play gepauzeerd, en het bijwerken kan misgaan [17]. RitEiland raadt het voor de Play dus niet aan.
+**Firmware bijwerken: liever niet.** Zwift heeft versie 2.0.1 van de Play gepauzeerd [17], en iemand meldt dat het bijwerken blijft hangen [20]. RitEiland raadt het voor de Play dus niet aan.
 
 ## Conclusie van het onderzoek
 
@@ -172,3 +172,4 @@ Alle gelezen op 31 december 2026.
 17. [Zwift over de firmware van de Play](https://forums.zwift.com/t/zwift-play-firmware-release-notes/607977)
 18. [zwift-play-shifter](https://github.com/bennyboijamin/zwift-play-shifter), op 31 december 2026 niet meer te openen
 19. [fog-city, wijziging 683](https://github.com/BroderickHigby/fog-city/pull/683)
+20. [Gesprek over vastlopend bijwerken van de Play](https://forums.zwift.com/t/zwift-play-firmware-update-hangs-september-2026/671127/17)

@@ -110,6 +110,11 @@ import Testing
         #expect(telt(.lichter, rechts, 220))
         #expect(telt(.zwaarder, links, 230))
         #expect(telt(.zwaarder, rechts, 480))
+        // Beide knoppen samen, door allebei doorgegeven.
+        #expect(telt(.zwaarder, links, 1000))
+        #expect(telt(.lichter, links, 1000))
+        #expect(!telt(.zwaarder, rechts, 1040))
+        #expect(!telt(.lichter, rechts, 1040))
     }
 
     @Test func bekendeShiftersWordenHerkend() {
