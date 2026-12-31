@@ -200,3 +200,11 @@ Vertel ook welke band of welk horloge het is.
 - Alles met de Kickr Core en alles met echte Bluetooth: zoeken, toestemming vragen, verbinden, meten en sturen. De tests openen nooit Bluetooth.
 - Hoe snel de Kickr merkt dat je stopt. Komt de cadans uit Cycling Power, dan kan de pauze pas na ongeveer 6 seconden komen. Zwijgt een verbonden trainer tijdens het rijden, dan loopt de klok door.
 - Of deze Kickr de cadans via FTMS of via Cycling Power geeft. De app leest allebei.
+
+## Beslissing voor de eigenaar: knoppen op het stuur
+
+Uitgezocht, niets gebouwd: zie [docs/SHIFTERS.md](docs/SHIFTERS.md).
+
+- Een Zwift Click lijkt technisch te werken zonder Zwift. De voorwaarden van Zwift verbieden wel het ontleden en omzeilen van de beveiliging van zo'n apparaat. Of dat ook zonder account geldt, is niet zeker.
+- Advies: koop er geen. De sneltoetsen en de knoppen in het eiland kunnen al schakelen.
+- Vraag: heb je al een Click? Eén blokje met + en − is de eerste versie, twee blokjes met elk 5 knoppen is de v2. Zo niet, dan is dit klaar.
