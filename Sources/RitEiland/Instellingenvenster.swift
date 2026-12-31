@@ -48,7 +48,7 @@ struct Instellingenvenster: View {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Geen trainer gekozen")
-                        Text("Een rit loopt nu op een nagebootste trainer, met verzonnen waardes.")
+                        Text("Een rit loopt nu op een nagebootste trainer, met verzonnen vermogen en cadans.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 } icon: {

@@ -85,7 +85,7 @@ Stap 7, nagebootst getest:
 Stap 8, hartslag, nagebootst getest:
 
 - Instellingen heeft een deel **Hartslagmeter**: zoeken, kiezen en vergeten. De keuze blijft bewaard.
-- Het werkt met elke meter die de standaarddienst van Bluetooth gebruikt (`0x180D`). De berichten zijn byte voor byte getest.
+- Gemaakt voor meters die de standaarddienst van Bluetooth (`0x180D`) gebruiken en uitzenden. De berichten zijn byte voor byte nagebootst getest.
 - Is hij verbonden, dan staat de hartslag van dit moment in Instellingen en in het hoofdvenster.
 - Tijdens een rit staat de hartslag in het eiland en in de .fit, met het gemiddelde en de hoogste.
 - Valt de hartslag weg, dan loopt de rit door. Na hoogstens 5 seconden staat er een streepje. In de .fit is het veld dan leeg. De app verbindt vanzelf opnieuw.

@@ -16,7 +16,7 @@ public struct Ritverslag: Equatable, Sendable {
         public let begin: Int
         /// Zo veel seconden loopt de plaatselijke tijd voor op UTC.
         public let tijdzone: Int
-        /// Gereden op de nagebootste trainer: de waardes zijn verzonnen.
+        /// Gereden op de nagebootste trainer: vermogen en cadans zijn verzonnen.
         public let isNagebootst: Bool
 
         public init(naam: String, begin: Int, tijdzone: Int, isNagebootst: Bool) {

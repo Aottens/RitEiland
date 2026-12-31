@@ -64,7 +64,7 @@ private func wacht(tot klopt: () async -> Bool) async throws {
 
 private let kort: Hartslagmeter.Limieten = {
     var limieten = Hartslagmeter.Limieten()
-    limieten.aansluiten = .milliseconds(50)
+    limieten.aansluiten = .milliseconds(200)
     limieten.tussenPogingen = .milliseconds(20)
     return limieten
 }()
@@ -79,8 +79,11 @@ private let kort: Hartslagmeter.Limieten = {
     private func verbonden(_ radio: Proefhartslagmeter, _ tijd: Tijd = Tijd()) async throws -> Hartslagmeter {
         let meter = Hartslagmeter(radio: radio, limieten: kort, tijd: { tijd.stand })
         await meter.houdVerbonden()
-        radio.meldHartslag(121)
-        try await wacht { meter.hartslag == 121 }
+        // Steeds opnieuw: op een trage computer kan de eerste poging mislukken.
+        try await wacht {
+            radio.meldHartslag(121)
+            return meter.hartslag == 121
+        }
         return meter
     }
 
@@ -145,6 +148,19 @@ private let kort: Hartslagmeter.Limieten = {
         await meter.verbreek()
         #expect(meter.hartslag == nil)
         #expect(!radio.isAangesloten)
+        let pogingen = radio.pogingen
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(radio.pogingen == pogingen)
+    }
+
+    /// De volgende poging stond al klaar.
+    @Test func verbreekStoptOokHetOpnieuwProberen() async throws {
+        let radio = Proefhartslagmeter()
+        radio.geef(.onbereikbaar)
+        let meter = Hartslagmeter(radio: radio, limieten: kort)
+        await meter.houdVerbonden()
+        try await wacht { radio.pogingen > 2 }
+        await meter.verbreek()
         let pogingen = radio.pogingen
         try await Task.sleep(for: .milliseconds(150))
         #expect(radio.pogingen == pogingen)

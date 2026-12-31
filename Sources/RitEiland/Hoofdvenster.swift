@@ -392,7 +392,7 @@ private struct TrainerRegel: View {
                 } else {
                     Label(
                         "Geen trainer gekozen. Een rit loopt op een nagebootste trainer, "
-                            + "met verzonnen waardes.",
+                            + "met verzonnen vermogen en cadans.",
                         systemImage: "info.circle")
                         .font(.caption)
                         .foregroundStyle(.secondary)
