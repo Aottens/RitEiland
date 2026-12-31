@@ -233,7 +233,7 @@ En daarna de test met je twee Zwift Play-controllers. Die duurt 5 minuten. Werk 
 4. Kies in het hoofdvenster `50min 120-135W` en klik op **Start**. Heb je een Kickr gekozen, trap dan mee. Staat er onderaan niet bij elke Play `verbonden`, druk dan op elke controller 1 keer op een andere knop om hem te wekken en wacht tot het er staat. Druk daarna 2 keer kort op de schakelknop rechts. Goed is: in het eiland staat `+10 W`.
 5. Houd de schakelknop links 3 seconden vast. Goed is: er staat `+5 W`, dus maar één stap.
 
-Staat hij als één `Zwift Play` in de lijst, druk dan ook op Z links. Goed is: er verandert niets.
+Staat hij als één `Zwift Play` in de lijst, druk dan ook kort op Z, op de rechter controller. Goed is: er verandert niets.
 
 Gaat er iets mis, stuur dan de namen uit de lijst en de tekst eronder in Instellingen.
 
