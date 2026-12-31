@@ -102,9 +102,17 @@ Stap 9, deel 1, schakelen met een Zwift Click van de eerste versie, nagebootst g
 - Vraagt de Click om ontgrendeling door Zwift, dan staat dat in Instellingen, met een knop **Opnieuw**. De app stopt dan met proberen. Hij gebruikt nooit de servers van Zwift.
 - Zonder shifter werkt alles zoals eerst. De Click v2 komt bewust niet in de lijst.
 
+Stap 9, deel 2, schakelen met een Zwift Play, nagebootst getest:
+
+- De schakelknop rechts is zwaarder, links is lichter. De andere knoppen en de hendels doen niets.
+- Met firmware 1 staan links en rechts apart in de lijst. Kies ze dan allebei. Met firmware 2 is het één apparaat.
+- Click en Play werken ook tegelijk. Valt één kant weg, dan werkt de andere door.
+- Komt dezelfde druk via twee verbindingen binnen, dan telt hij één keer.
+- RitEiland leest alleen onversleutelde berichten. Volgens de meeste bronnen is dat genoeg. Zie [docs/SHIFTERS.md](docs/SHIFTERS.md).
+
 ## Loopt nu
 
-Stap 9, deel 2: Zwift Play, links en rechts. Komt in een eigen PR.
+Niets. Alle stappen uit de pitch tot en met 9 zijn gebouwd. Eerst zijn de tests van de eigenaar aan de beurt.
 
 Voor de volgende sessie:
 
@@ -140,7 +148,9 @@ Over de shifters:
 - `Apparatuur.beginSchakelen` geeft aan wat een druk doet. Buiten een rit is dat leeg. `Rijder.stopSchakelen` zet de sneltoetsen en de shifters samen uit.
 - Wat er is ingedrukt, blijft tot 5 seconden bewaard als de verbinding wegvalt. Anders telt een vastgehouden knop na het verbinden dubbel.
 - Alleen tijdens een rit stuurt de app elke 3 seconden `RideOn`. Daarbuiten mag de Click slapen, voor zijn batterij.
-- `Proefshifter` is de nagebootste Click voor de tests.
+- `Drukfilter` haalt dezelfde druk weg als die binnen 250 ms van twee apparaten komt.
+- `Proefshifter` is de nagebootste Click of Play voor de tests, met een `Soort`.
+- Blijkt de echte Play alleen versleuteld te praten, dan is dat een eigen vervolgstap. Laat hem eerst uit en weer aan zetten.
 
 ## Wacht op de eigenaar
 
@@ -215,8 +225,21 @@ En de test van stap 9, met je Zwift Click. Die duurt 5 minuten. Zonder gekozen t
 
 Gaat er iets mis, stuur dan de tekst bij de Click in Instellingen, en bij stap 6 hoeveel drukken er nodig waren.
 
+En daarna de test met je twee Zwift Play-controllers. Die duurt 5 minuten. Werk hun firmware niet bij.
+
+1. Sluit Zwift en Zwift Companion, ook op je telefoon. Zet beide controllers uit en weer aan.
+2. Open RitEiland, druk op Command + komma, klik op **Zoek shifters** en druk op een knop van elke controller. Goed is: binnen 30 seconden staan `Zwift Play rechts` en `Zwift Play links` in de lijst, of samen als `Zwift Play`.
+3. Klik bij elk op **Kies** en druk op elke controller nog een keer op een knop. Goed is: overal een groen bolletje met `Verbonden`.
+4. Kies in het hoofdvenster `50min 120-135W` en klik op **Start**. Heb je een Kickr gekozen, trap dan mee. Staat er onderaan niet bij elke Play `verbonden`, druk dan op elke controller 1 keer op een andere knop om hem te wekken en wacht tot het er staat. Druk daarna 2 keer kort op de schakelknop rechts. Goed is: in het eiland staat `+10 W`.
+5. Houd de schakelknop links 3 seconden vast. Goed is: er staat `+5 W`, dus maar één stap.
+
+Staat hij als één `Zwift Play` in de lijst, druk dan ook kort op Z, op de rechter controller. Goed is: er verandert niets.
+
+Gaat er iets mis, stuur dan de namen uit de lijst en de tekst eronder in Instellingen.
+
 ## Nog niet getest op echte apparaten
 
+- Alles met een echte Zwift Play: zoeken, verbinden en schakelen. Ook of hij onversleuteld praat, en welke bits firmware 2 gebruikt.
 - Alles met een echte Zwift Click: zoeken, verbinden, schakelen, en of hij tijdens een lange rit wakker blijft. De bronnen spreken elkaar daarover tegen.
 - Alles met een echte hartslagmeter: zoeken, verbinden, meten en opnieuw verbinden. Sommige horloges krijgen na een tijd een ander nummer van macOS. Dan moet je hem opnieuw kiezen.
 - Een .fit van een echte rit, en het openen in Garmin Connect, Strava of een ander programma. Er is niets naar een website gestuurd.

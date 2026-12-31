@@ -6,7 +6,7 @@ public enum Schakelstap: Equatable, Sendable {
     case lichter
 }
 
-/// De berichten van een Zwift Click.
+/// De berichten van een Zwift Click en een Zwift Play.
 ///
 /// Zwift beschrijft ze zelf niet. Dit komt uit openbare beschrijvingen van
 /// anderen, met de bronnen in `docs/SHIFTERS.md`. Op een echt apparaat is het
@@ -32,8 +32,15 @@ public enum Zwiftprotocol {
     public static func naam(fabrikant: Data) -> String? {
         var lezer = Bytelezer(fabrikant)
         guard lezer.uint16() == 0x094A, let soort = lezer.uint8() else { return nil }
+        return switch soort {
+        case 2: "Zwift Play rechts"
+        case 3: "Zwift Play links"
+        case 9: "Zwift Click"
+        // Vanaf firmware 2: links en rechts samen op één verbinding.
+        case 14: "Zwift Play"
         // De Click v2 is 10 of 11. Die hoort er bewust niet bij.
-        return soort == 9 ? "Zwift Click" : nil
+        default: nil
+        }
     }
 }
 
@@ -78,6 +85,21 @@ public enum Knopbericht: Equatable, Sendable {
             var ingedrukt: Set<Schakelstap> = []
             if velden[1] == 0 { ingedrukt.insert(.zwaarder) }
             if velden[2] == 0 { ingedrukt.insert(.lichter) }
+            self = .ingedrukt(ingedrukt)
+        case 0x07:
+            // Eén Play-controller. Veld 1 is de kant: 0 is rechts, 1 is links. Veld 7
+            // is de schakelknop aan de zijkant. Ook hier is 0 ingedrukt.
+            guard let velden = Self.velden(inhoud), let kant = velden[1], kant <= 1,
+                let knop = velden[7]
+            else { return nil }
+            self = .ingedrukt(knop != 0 ? [] : kant == 0 ? [.zwaarder] : [.lichter])
+        case 0x23:
+            // Alle knoppen van beide kanten, 1 bit per knop. Ook hier is 0 ingedrukt.
+            guard let knoppen = Self.velden(inhoud)?[1] else { return nil }
+            var ingedrukt: Set<Schakelstap> = []
+            // Elke kant heeft 2 bits voor schakelen. Welke een Play gebruikt, is niet zeker.
+            if ~knoppen & 0x3000 != 0 { ingedrukt.insert(.zwaarder) }
+            if ~knoppen & 0x0300 != 0 { ingedrukt.insert(.lichter) }
             self = .ingedrukt(ingedrukt)
         default: return nil
         }

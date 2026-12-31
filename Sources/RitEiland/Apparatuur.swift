@@ -24,6 +24,8 @@ final class Apparatuur {
     /// Leeg als er geen hartslagmeter is gekozen.
     @ObservationIgnored private(set) var hartslagmeter: Hartslagmeter?
     @ObservationIgnored private var verbondenShifters: [UUID: Shifter] = [:]
+    @ObservationIgnored private var drukfilter = Drukfilter()
+    @ObservationIgnored private let tijd = FtmsTrainer.systeemtijd()
     /// Wat een druk op een shifter doet. Leeg buiten een rit: een druk doet dan niets.
     @ObservationIgnored private var bijStap: (@MainActor (Schakelstap) -> Void)?
     /// Wacht tot een gestopte rit klaar is met de trainer.
@@ -215,7 +217,7 @@ final class Apparatuur {
             for await stap in stappen {
                 guard let self, let shifter, self.verbondenShifters[keuze.id] === shifter
                 else { return }
-                self.bijStap?(stap)
+                if self.drukfilter.telt(stap, van: keuze.id, op: self.tijd()) { self.bijStap?(stap) }
             }
         }
         Task { await shifter.houdVerbonden() }

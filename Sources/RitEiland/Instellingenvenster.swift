@@ -124,12 +124,16 @@ struct Instellingenvenster: View {
             Zoekregels(
                 lijst: apparatuur.shifters, gekozen: apparatuur.instellingen.shifters,
                 knop: "Zoek shifters",
-                tip: "Druk op een knop van je Zwift Click. Sluit de apps van Zwift.",
+                tip: "Druk op een knop van je Zwift Click of Zwift Play. Sluit de apps van Zwift.",
                 kies: apparatuur.kiesShifter)
         } header: {
             Text("Shifters")
         } footer: {
-            Text("Zwift Click, eerste versie: + is zwaarder, − is lichter. Werkt alleen tijdens een rit.")
+            Text(
+                "Zwift Click, eerste versie: + is zwaarder, − is lichter. "
+                    + "Zwift Play: de schakelknop rechts is zwaarder, links is lichter. "
+                    + "Kies links en rechts allebei als ze apart in de lijst staan. "
+                    + "Werkt alleen tijdens een rit.")
         }
     }
 

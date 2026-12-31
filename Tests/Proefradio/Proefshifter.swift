@@ -2,7 +2,7 @@ import Foundation
 import RitEilandKern
 import Synchronization
 
-/// Een nagebootste Zwift Click, byte voor byte volgens de beschrijvingen in
+/// Een nagebootste Zwift Click of Zwift Play, byte voor byte volgens de beschrijvingen in
 /// `docs/SHIFTERS.md`. Hoe een echte zich gedraagt, bewijst dit niet.
 public final class Proefshifter: Trainerradio {
     public enum Gedrag: Sendable {
@@ -13,13 +13,21 @@ public final class Proefshifter: Trainerradio {
         case wilOntgrendeling
     }
 
+    public enum Soort: Sendable {
+        case click
+        /// Eén controller met firmware 1.
+        case playRechts, playLinks
+        /// Links en rechts samen, vanaf firmware 2.
+        case playSamen
+    }
+
     private struct Stand {
         var gedrag = Gedrag.gewoon
         var bereikbaar = true
         var fout: Trainerfout?
         var aangesloten = false
         var wilAansluiten = false
-        /// Zonder groet stuurt een Click niets.
+        /// Zonder groet stuurt hij niets.
         var isGegroet = false
         var pogingen = 0
         var geschreven: [Data] = []
@@ -30,8 +38,12 @@ public final class Proefshifter: Trainerradio {
     public let berichten: AsyncStream<Radiobericht>
     private let meld: AsyncStream<Radiobericht>.Continuation
     private let stand = Mutex(Stand())
+    private let soort: Soort
 
-    public init() { (berichten, meld) = AsyncStream.makeStream() }
+    public init(_ soort: Soort = .click) {
+        self.soort = soort
+        (berichten, meld) = AsyncStream.makeStream()
+    }
 
     public var isAangesloten: Bool { stand.withLock { $0.aangesloten } }
     /// Verbonden, en klaar om knoppen te melden.
@@ -114,7 +126,8 @@ public final class Proefshifter: Trainerradio {
         }
     }
 
-    /// Drukt in of laat los, en meldt dat.
+    /// Drukt in of laat los, en meldt dat. Plus is bij een Play de schakelknop
+    /// rechts, min die links.
     public func zet(plus: Bool? = nil, min: Bool? = nil) {
         stand.withLock { stand in
             stand.plus = plus ?? stand.plus
@@ -143,6 +156,27 @@ public final class Proefshifter: Trainerradio {
 
     private func meldKnoppen(_ stand: Stand) {
         guard stand.isGegroet else { return }
-        meld.yield(.knoppen(Data([0x37, 0x08, stand.plus ? 0 : 1, 0x10, stand.min ? 0 : 1])))
+        let plus: UInt8 = stand.plus ? 0 : 1
+        let min: UInt8 = stand.min ? 0 : 1
+        let bytes: [UInt8] =
+            switch soort {
+            case .click: [0x37, 0x08, plus, 0x10, min]
+            case .playRechts: Self.play(kant: 0, schakelknop: plus)
+            case .playLinks: Self.play(kant: 1, schakelknop: min)
+            case .playSamen:
+                // Los is FF FF FF FF 0F. Bit 8 zit in de 2e byte op plek 1, bit 12 op plek 5.
+                [
+                    0x23, 0x08, 0xFF, 0xFF & ~(stand.min ? 0x02 : 0) & ~(stand.plus ? 0x20 : 0),
+                    0xFF, 0xFF, 0x0F, 0x1A, 0x04, 0x08, 0x00, 0x10, 0x00, 0x1A, 0x04, 0x08, 0x01, 0x10, 0x00,
+                ]
+            }
+        meld.yield(.knoppen(Data(bytes)))
+    }
+
+    private static func play(kant: UInt8, schakelknop: UInt8) -> [UInt8] {
+        [
+            0x07, 0x08, kant, 0x10, 1, 0x18, 1, 0x20, 1, 0x28, 1, 0x30, 1, 0x38, schakelknop, 0x40, 0,
+            0x48, 0,
+        ]
     }
 }
