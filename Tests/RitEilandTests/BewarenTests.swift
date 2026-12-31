@@ -116,8 +116,21 @@ func proefritmap() -> Ritmap {
             Hoofdvenster(rijder: rijder, ontwerpen: geenOntwerpen(), gekozen: .test), maat: maat,
             als: "hoofdvenster-fit-mislukt")
 
-        try FileManager.default.removeItem(at: map.plek)
-        await rijder.sluitAf()
+        // Sluiten gaat niet stilletjes: de app vraagt het eerst, en na ruimte maken lukt het.
+        var vragen: [String] = []
+        var gesloten = false
+        let regelaar = Appregelaar(
+            rijder: rijder, ontwerpen: geenOntwerpen(),
+            vraagOpnieuw: { fout in
+                vragen.append(fout)
+                if vragen.count == 2 { try? FileManager.default.removeItem(at: map.plek) }
+                return true
+            }
+        ) { gesloten = true }
+        _ = regelaar.applicationShouldTerminate(NSApplication.shared)
+        try await wachtTot { gesloten }
+        #expect(vragen.count == 2)
+        #expect(vragen.first?.contains("Laat RitEiland open") == true)
         #expect(rijder.bewaard != nil)
         #expect(rijder.bewaarfout == nil)
         #expect(bestanden(map.plek).count == 1)
@@ -125,7 +138,11 @@ func proefritmap() -> Ritmap {
 
     @Test func zonderGeredenSecondeZegtDeAppDat() async throws {
         let map = proefritmap()
-        let rijder = rijder(map)
+        let trainer = NagebootsteTrainer()
+        await trainer.stopMetTrappen()
+        let rijder = Rijder(
+            map: leeg, apparatuur: proefapparatuur(), ritmap: map, toetsenbord: Proeftoetsenbord(),
+            maakTrainer: { trainer })
         rijder.start(lang)
         try await wachtTot { rijder.beeld != nil }
         rijder.stop()

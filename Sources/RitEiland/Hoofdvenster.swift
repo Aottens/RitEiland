@@ -340,7 +340,7 @@ private struct Bewaarregels: View {
                 HStack {
                     regel(fout)
                     Spacer()
-                    Button("Probeer opnieuw", action: rijder.bewaarOpnieuw)
+                    Button("Probeer opnieuw") { rijder.bewaarOpnieuw() }
                 }
             }
             if let fout = rijder.herstelfout { regel(fout) }

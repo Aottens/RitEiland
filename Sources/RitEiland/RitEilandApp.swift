@@ -25,6 +25,8 @@ final class Appregelaar: NSObject, NSApplicationDelegate {
     let ontwerpen: Ontwerpenlijst
     private let antwoord: @MainActor () -> Void
     private let wachttijd: Duration
+    /// De rit gaat verloren als de app sluit. Waar betekent: probeer het nog een keer.
+    private let vraagOpnieuw: @MainActor (String) -> Bool
     private var sluitAf = false
 
     override convenience init() {
@@ -52,17 +54,29 @@ final class Appregelaar: NSObject, NSApplicationDelegate {
     ///   - wachttijd: langer houdt een trainer die zwijgt het sluiten niet op.
     init(
         rijder: Rijder, ontwerpen: Ontwerpenlijst, wachttijd: Duration = .seconds(10),
+        vraagOpnieuw: @escaping @MainActor (String) -> Bool = Appregelaar.vraag,
         antwoord: @escaping @MainActor () -> Void
     ) {
         self.rijder = rijder
         self.ontwerpen = ontwerpen
         self.wachttijd = wachttijd
+        self.vraagOpnieuw = vraagOpnieuw
         self.antwoord = antwoord
     }
 
     func applicationDidFinishLaunching(_ melding: Notification) {
         rijder.herstelRitten()
         rijder.apparatuur.begin()
+    }
+
+    private static func vraag(_ fout: String) -> Bool {
+        let vraag = NSAlert()
+        vraag.alertStyle = .critical
+        vraag.messageText = "Je rit is nog niet bewaard"
+        vraag.informativeText = fout
+        vraag.addButton(withTitle: "Probeer opnieuw")
+        vraag.addButton(withTitle: "Sluit en verlies de rit").hasDestructiveAction = true
+        return vraag.runModal() == .alertFirstButtonReturn
     }
 
     /// Command + Q: eerst krijgt de trainer het rustdoel, dan pas sluit de app.
@@ -77,6 +91,9 @@ final class Appregelaar: NSObject, NSApplicationDelegate {
         }
         Task {
             await limiet.value
+            while rijder.isAlleenInGeheugen, vraagOpnieuw(rijder.bewaarfout ?? "") {
+                await rijder.bewaarOpnieuw().value
+            }
             antwoord()
         }
         return .terminateLater

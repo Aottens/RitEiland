@@ -28,6 +28,8 @@ final class Rijder {
     private(set) var logfout: String?
     /// Waarom een gestopte rit nog geen .fit heeft. Opnieuw proberen kan.
     private(set) var bewaarfout: String?
+    /// Een gestopte rit staat niet helemaal op schijf. Sluit de app, dan is hij weg.
+    private(set) var isAlleenInGeheugen = false
     /// Waarom een rit van voor een crash niet te herstellen is.
     private(set) var herstelfout: String?
 
@@ -180,11 +182,12 @@ final class Rijder {
     func sluitAf() async {
         isAfgesloten = true
         stop()
+        // Ook een rit die eerder niet te bewaren was. Voor het wachten op de
+        // trainer, want dat kan langer duren dan de app open blijft.
+        if !teBewaren.isEmpty { bewaarOpnieuw() }
         await taak?.value
         await apparatuur.trainer?.wachtOpOpenstaandDoel()
         await apparatuur.trainer?.verbreek()
-        // De laatste kans voor een rit die eerder niet te bewaren was.
-        if !teBewaren.isEmpty { bewaarOpnieuw() }
         // Liep al sinds het stoppen. Een trainer die zwijgt, houdt dit dus niet op.
         await bewaartaak?.value
     }
@@ -219,10 +222,11 @@ final class Rijder {
 
     /// Schrijft elke gestopte rit die nog geen .fit heeft. Wat niet lukt, blijft
     /// in het geheugen tot het wel lukt of de app sluit.
-    func bewaarOpnieuw() {
+    @discardableResult
+    func bewaarOpnieuw() -> Task<Void, Never> {
         let vorige = bewaartaak
         let nummer = ritnummer
-        bewaartaak = Task {
+        let taak = Task {
             await vorige?.value
             var fouten: [Bewaarfout] = []
             for opname in teBewaren {
@@ -237,14 +241,17 @@ final class Rijder {
                     fouten.append(error)
                 }
             }
+            isAlleenInGeheugen = !fouten.allSatisfy(\.staatInLogboek)
             bewaarfout = fouten.last.map {
                 "De rit is niet als .fit bewaard. "
-                    + (fouten.allSatisfy(\.staatInLogboek)
-                        ? "Bij de volgende start probeert RitEiland het opnieuw. "
-                        : "Laat RitEiland open, anders ben je hem kwijt. ")
+                    + (isAlleenInGeheugen
+                        ? "Laat RitEiland open, anders ben je hem kwijt. "
+                        : "Bij de volgende start probeert RitEiland het opnieuw. ")
                     + "Reden: \($0.reden)"
             }
         }
+        bewaartaak = taak
+        return taak
     }
 
     private func meldLogboek(_ fout: String?, van nummer: Int) {
