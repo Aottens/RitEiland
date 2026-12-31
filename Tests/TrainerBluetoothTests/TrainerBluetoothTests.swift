@@ -6,14 +6,16 @@ import TrainerBluetooth
 /// Zonder de app eromheen gaat Bluetooth nooit open. Anders zou `./check`
 /// een vraag van macOS oproepen, of door macOS worden gestopt.
 @Suite(.timeLimit(.minutes(1))) struct TrainerBluetoothTests {
-    @Test func zoekenOpentGeenBluetooth() async {
+    @Test(arguments: [Apparaatsoort.trainer, .hartslagmeter])
+    func zoekenOpentGeenBluetooth(soort: Apparaatsoort) async {
         var berichten: [Zoekbericht] = []
-        for await bericht in BluetoothZoeker().zoek() { berichten.append(bericht) }
+        for await bericht in BluetoothZoeker(soort).zoek() { berichten.append(bericht) }
         #expect(berichten == [.mislukt(.geenToestemming)])
     }
 
-    @Test func aansluitenOpentGeenBluetooth() async {
-        let radio = BluetoothRadio(id: UUID())
+    @Test(arguments: [Apparaatsoort.trainer, .hartslagmeter])
+    func aansluitenOpentGeenBluetooth(soort: Apparaatsoort) async {
+        let radio = BluetoothRadio(id: UUID(), soort: soort)
         radio.sluitAan()
         var berichten = radio.berichten.makeAsyncIterator()
         #expect(await berichten.next() == .mislukt(.geenToestemming))

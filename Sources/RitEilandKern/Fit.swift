@@ -51,9 +51,11 @@ public enum Fit {
             inhoud.schrijf(.gebeurtenis, [
                 (253, tijd(stuk.begin)), (0, .keuze(0)), (1, .keuze(0)),  // klok, start
             ])
-            for meting in stuk.metingen where meting.vermogen != nil || meting.cadans != nil {
+            for meting in stuk.metingen
+            where meting.vermogen != nil || meting.cadans != nil || meting.hartslag != nil {
                 inhoud.schrijf(.meting, [
                     (253, tijd(meting.ms)),
+                    (3, .getal8(meting.hartslag)),
                     (4, .getal8(meting.cadans)),
                     (7, .getal16(meting.vermogen)),
                 ])
@@ -66,10 +68,12 @@ public enum Fit {
         let metingen = stukken.flatMap(\.metingen)
         let vermogen = Samenvatting(metingen.compactMap(\.vermogen))
         let cadans = Samenvatting(metingen.compactMap(\.cadans))
+        let hartslag = Samenvatting(metingen.compactMap(\.hartslag))
         inhoud.schrijf(.ronde, [
             (254, .getal16(0)),
             (253, eind), (0, .keuze(9)), (1, .keuze(1)),  // ronde, stop
             (2, begin), (7, .getal32(verstreken)), (8, .getal32(gereden)),
+            (15, .getal8(hartslag.gemiddeld)), (16, .getal8(hartslag.hoogste)),
             (17, .getal8(cadans.gemiddeld)), (18, .getal8(cadans.hoogste)),
             (19, .getal16(vermogen.gemiddeld)), (20, .getal16(vermogen.hoogste)),
             (24, .keuze(7)),  // eind van de rit
@@ -80,6 +84,7 @@ public enum Fit {
             (253, eind), (0, .keuze(8)), (1, .keuze(1)),  // sessie, stop
             (2, begin), (7, .getal32(verstreken)), (8, .getal32(gereden)),
             (5, .keuze(2)), (6, .keuze(6)),  // fietsen, binnen
+            (16, .getal8(hartslag.gemiddeld)), (17, .getal8(hartslag.hoogste)),
             (18, .getal8(cadans.gemiddeld)), (19, .getal8(cadans.hoogste)),
             (20, .getal16(vermogen.gemiddeld)), (21, .getal16(vermogen.hoogste)),
             (25, .getal16(0)), (26, .getal16(1)),  // één ronde, de eerste

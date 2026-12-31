@@ -16,21 +16,27 @@ public enum Radiobericht: Equatable, Sendable {
     case status(Data)
     case fietsdata(Data)
     case vermogensmeting(Data)
+    /// Alleen van een hartslagmeter.
+    case hartslagmeting(Data)
 }
 
-/// De verbinding met één trainer. Kent alleen bytes en neemt zelf geen besluiten.
-public protocol Trainerradio: Sendable {
+/// De verbinding met één apparaat. Kent alleen bytes en neemt zelf geen besluiten.
+public protocol Apparaatradio: Sendable {
     /// Alles wat er gebeurt, voor één luisteraar.
     var berichten: AsyncStream<Radiobericht> { get }
-    /// Begint met aansluiten. De uitkomst komt als bericht. Is de trainer al
+    /// Begint met aansluiten. De uitkomst komt als bericht. Is het apparaat al
     /// aangesloten, dan komt dat bericht nog een keer.
     func sluitAan()
-    func schrijf(_ opdracht: Data)
     /// Stopt ook met aansluiten als dat nog bezig is.
     func verbreek()
 }
 
-public struct GevondenTrainer: Codable, Equatable, Identifiable, Sendable {
+/// Een trainer krijgt ook opdrachten.
+public protocol Trainerradio: Apparaatradio {
+    func schrijf(_ opdracht: Data)
+}
+
+public struct GevondenApparaat: Codable, Equatable, Identifiable, Sendable {
     /// Geeft macOS aan dit apparaat. Op een andere Mac is het een ander nummer.
     public let id: UUID
     public let naam: String
@@ -42,11 +48,11 @@ public struct GevondenTrainer: Codable, Equatable, Identifiable, Sendable {
 }
 
 public enum Zoekbericht: Equatable, Sendable {
-    case gevonden(GevondenTrainer)
+    case gevonden(GevondenApparaat)
     case mislukt(Trainerfout)
 }
 
-public protocol Trainerzoeker: Sendable {
+public protocol Apparaatzoeker: Sendable {
     /// Zoekt tot de luisteraar stopt.
     func zoek() -> AsyncStream<Zoekbericht>
 }

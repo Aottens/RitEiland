@@ -240,6 +240,7 @@ public actor FtmsTrainer: Trainer {
             let nu = tijd()
             vermogenLos = Waarde(getal: data.vermogen, op: nu)
             if let stand = data.trapstand { cadansmeter.verwerk(stand, op: nu) }
+        case .hartslagmeting: break
         }
     }
 

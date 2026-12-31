@@ -330,7 +330,7 @@ private struct Bewaarregels: View {
                     Button("Toon in Finder") { toonInFinder(rit.plek) }
                 }
                 if rit.isNagebootst {
-                    Text("Gereden op de nagebootste trainer. De waardes zijn verzonnen.")
+                    Text("Gereden op de nagebootste trainer. Vermogen en cadans zijn verzonnen.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -385,15 +385,21 @@ private struct TrainerRegel: View {
 
     var body: some View {
         HStack {
-            if let trainer = apparatuur.instellingen.trainer {
-                Trainerstand(naam: trainer.naam, toestand: apparatuur.toestand)
-            } else {
-                Label(
-                    "Geen trainer gekozen. Een rit loopt op een nagebootste trainer, "
-                        + "met verzonnen waardes.",
-                    systemImage: "info.circle")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                if let trainer = apparatuur.instellingen.trainer {
+                    Trainerstand(naam: trainer.naam, toestand: apparatuur.toestand)
+                } else {
+                    Label(
+                        "Geen trainer gekozen. Een rit loopt op een nagebootste trainer, "
+                            + "met verzonnen waardes.",
+                        systemImage: "info.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let meter = apparatuur.instellingen.hartslagmeter {
+                    Hartslagregel(naam: meter.naam, apparatuur: apparatuur)
+                }
             }
             Spacer()
             SettingsLink { Text("Instellingen…") }

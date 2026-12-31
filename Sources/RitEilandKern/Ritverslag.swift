@@ -38,13 +38,18 @@ public struct Ritverslag: Equatable, Sendable {
         /// Leeg betekent: niet gemeten. Dat is iets anders dan 0.
         public let vermogen: Int?
         public let cadans: Int?
+        /// Ontbreekt in logboeken van voor de hartslagmeter.
+        public let hartslag: Int?
 
-        public init(ms: Int, gereden: Int, loopt: Bool, vermogen: Int?, cadans: Int?) {
+        public init(
+            ms: Int, gereden: Int, loopt: Bool, vermogen: Int?, cadans: Int?, hartslag: Int?
+        ) {
             self.ms = ms
             self.gereden = gereden
             self.loopt = loopt
             self.vermogen = vermogen
             self.cadans = cadans
+            self.hartslag = hartslag
         }
     }
 

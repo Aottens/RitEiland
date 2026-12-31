@@ -181,7 +181,7 @@ struct Cadansmeter {
 }
 
 /// Leest getallen achter elkaar, met de laagste byte vooraan.
-private struct Bytelezer {
+struct Bytelezer {
     private var bytes: ArraySlice<UInt8>
 
     init(_ data: Data) { bytes = ArraySlice(data) }

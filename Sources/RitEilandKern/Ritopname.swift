@@ -85,7 +85,8 @@ public actor Ritopname {
         let regel = Ritverslag.Regel(
             ms: max(laatste?.ms ?? 0, (moment - begin).inMs),
             gereden: max(laatste?.gereden ?? 0, gereden.inMs), loopt: loopt,
-            vermogen: beeld.waardes.gemeten, cadans: beeld.waardes.cadans)
+            vermogen: beeld.waardes.gemeten, cadans: beeld.waardes.cadans,
+            hartslag: beeld.waardes.hartslag)
         laatste = regel
         guard let vorige = regels.last, vorige.loopt == regel.loopt,
             vorige.ms / 1000 == regel.ms / 1000
@@ -144,7 +145,8 @@ public actor Ritopname {
             noteer(
                 .init(
                     ms: laatste.ms, gereden: laatste.gereden, loopt: false,
-                    vermogen: laatste.vermogen, cadans: laatste.cadans))
+                    vermogen: laatste.vermogen, cadans: laatste.cadans,
+                    hartslag: laatste.hartslag))
         } else {
             werkLogBij()
         }

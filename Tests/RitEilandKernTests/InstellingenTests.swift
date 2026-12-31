@@ -26,13 +26,14 @@ import Testing
 
     @Test func blijvenBewaard() throws {
         try metPlek { plek in
-            let trainer = GevondenTrainer(id: UUID(), naam: "KICKR CORE 1234")
+            let trainer = GevondenApparaat(id: UUID(), naam: "KICKR CORE 1234")
             let nieuw = Instellingen(ftp: 210, schakelstap: 10, hoogsteDoel: 400, pauzeNa: 5, rustwatt: 60, terugIn: 0,
-                trainer: trainer)
+                trainer: trainer, hartslagmeter: GevondenApparaat(id: UUID(), naam: "Band 12"))
             Instellingenopslag(plek).bewaar(nieuw)
             #expect(Instellingenopslag(plek).lees() == nieuw)
             Instellingenopslag(plek).bewaar(Instellingen())
             #expect(Instellingenopslag(plek).lees().trainer == nil)
+            #expect(Instellingenopslag(plek).lees().hartslagmeter == nil)
         }
     }
 
