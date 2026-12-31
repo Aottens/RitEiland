@@ -97,7 +97,7 @@ struct Instellingenvenster: View {
                 }
             } label: {
                 Text("Sneltoetsen")
-                Text("Werken alleen tijdens een rit.")
+                Text("Werken alleen tijdens een rit, en gaan dan voor op andere apps.")
             }
             Wattveld(
                 naam: "Maximum vermogen", uitleg: "Het doel komt hier nooit boven.",

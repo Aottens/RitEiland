@@ -1,4 +1,5 @@
 import Carbon.HIToolbox
+import Foundation
 
 /// De sneltoetsen van macOS zelf. Dit is de enige plek met Carbon.
 ///
@@ -26,11 +27,16 @@ public final class Systeemtoetsenbord: Toetsenbord {
     public func legVast(_ acties: [Sneltoets: @MainActor () -> Void]) -> Set<Sneltoets> {
         geefVrij()
         guard luister() else { return Set(acties.keys) }
+        let vanMacOS = Self.toetsenVanMacOS()
         var bezet: Set<Sneltoets> = []
         for (toets, actie) in acties {
+            guard !Self.staat(toets, in: vanMacOS) else {
+                bezet.insert(toets)
+                continue
+            }
             laatsteNummer += 1
             var verwijzing: EventHotKeyRef?
-            // Exclusief: alleen dan meldt macOS dat een toets al bezet is.
+            // Exclusief: alleen dan meldt macOS dat een andere app de toets al heeft.
             let uitslag = RegisterEventHotKey(
                 toets.toetscode, toets.hulptoetsen,
                 EventHotKeyID(signature: Self.kenmerk, id: laatsteNummer),
@@ -49,6 +55,25 @@ public final class Systeemtoetsenbord: Toetsenbord {
         vastgelegd = [:]
         if let luisteraar { RemoveEventHandler(luisteraar) }
         luisteraar = nil
+    }
+
+    /// De sneltoetsen uit Systeeminstellingen. Vastleggen lukt daar soms toch,
+    /// dus de app kijkt zelf of een toets ertussen staat.
+    static func toetsenVanMacOS() -> [[String: Any]] {
+        var lijst: Unmanaged<CFArray>?
+        guard CopySymbolicHotKeys(&lijst) == noErr else { return [] }
+        return lijst?.takeRetainedValue() as? [[String: Any]] ?? []
+    }
+
+    static func staat(_ toets: Sneltoets, in lijst: [[String: Any]]) -> Bool {
+        // Bij pijlen en F-toetsen zet macOS er nog een extra bit bij, voor fn.
+        let hulptoetsen = cmdKey | shiftKey | optionKey | controlKey
+        return lijst.contains {
+            $0[kHISymbolicHotKeyEnabled] as? Bool == true
+                && $0[kHISymbolicHotKeyCode] as? Int == Int(toets.toetscode)
+                && ($0[kHISymbolicHotKeyModifiers] as? Int).map { $0 & hulptoetsen }
+                    == Int(toets.hulptoetsen)
+        }
     }
 
     private func luister() -> Bool {

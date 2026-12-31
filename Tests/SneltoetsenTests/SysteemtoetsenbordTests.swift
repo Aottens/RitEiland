@@ -74,6 +74,39 @@ import Testing
         nieuw.geefVrij()
     }
 
+    /// De lijst heeft de vorm die macOS geeft, met de extra bit bij pijltoetsen.
+    @Test func eenToetsVanMacOSZelfTeltAlsBezet() {
+        func lijst(aan: Bool, hulptoetsen: Int) -> [[String: Any]] {
+            [[
+                kHISymbolicHotKeyCode: kVK_UpArrow, kHISymbolicHotKeyEnabled: aan,
+                kHISymbolicHotKeyModifiers: hulptoetsen | 0x20000,
+            ]]
+        }
+        let onze = controlKey | optionKey
+        #expect(Systeemtoetsenbord.staat(.zwaarder, in: lijst(aan: true, hulptoetsen: onze)))
+        #expect(!Systeemtoetsenbord.staat(.lichter, in: lijst(aan: true, hulptoetsen: onze)))
+        #expect(!Systeemtoetsenbord.staat(.zwaarder, in: lijst(aan: false, hulptoetsen: onze)))
+        #expect(!Systeemtoetsenbord.staat(.zwaarder, in: lijst(aan: true, hulptoetsen: controlKey)))
+    }
+
+    /// De echte lijst van deze Mac, alleen gelezen.
+    @Test func deLijstVanMacOSIsTeLezen() {
+        let lijst = Systeemtoetsenbord.toetsenVanMacOS()
+        #expect(!lijst.isEmpty)
+        for toets in lijst where toets[kHISymbolicHotKeyEnabled] as? Bool == true {
+            guard let code = toets[kHISymbolicHotKeyCode] as? Int,
+                let hulptoetsen = toets[kHISymbolicHotKeyModifiers] as? Int
+            else {
+                Issue.record("onbekende vorm: \(toets)")
+                continue
+            }
+            // Zonder de extra bits, zoals de app een toets zelf opschrijft.
+            let zelfde = Sneltoets(
+                toetscode: code, hulptoetsen: hulptoetsen & Self.alles, naam: "")
+            #expect(Systeemtoetsenbord.staat(zelfde, in: lijst))
+        }
+    }
+
     /// Legt niets vast: alleen de afspraak uit de pitch.
     @Test func deToetsenVoorSchakelen() {
         #expect(Sneltoets.zwaarder.toetscode == UInt32(kVK_UpArrow))

@@ -69,10 +69,9 @@ Voor de volgende sessie:
 - `Ontwerp` is een training zoals je hem bewerkt, `Training` is wat er gereden wordt. `Ontwerpmap` leest en schrijft de bestanden.
 - Verandert de bestandsvorm, verhoog dan `Ontwerp.versie`. Een oudere app weigert het bestand dan in plaats van het verkeerd te lezen.
 - Een opbouw in een .zwo-bestand (`Warmup`, `Cooldown`, `Ramp`) geeft nog steeds een melding. De trainingsklok kan het nu wel.
-
 - `Rijder` krijgt een `Toetsenbord` mee. In tests is dat altijd `Proeftoetsenbord`, met `druk(.zwaarder)`.
 - De toetsen worden vastgelegd in `Rijder.start` en vrijgegeven in `toon` (rit klaar) en `rondAf`. In pauze blijven ze vast: schakelen in pauze geldt daarna.
-- macOS meldt alleen dat een toets bezet is als macOS zelf of een andere app hem exclusief heeft. Heeft een andere app hem gewoon vastgelegd, dan krijgt RitEiland hem ook. Die andere app hoort hem dan volgens Apple niet tot de rit voorbij is.
+- Bezet betekent: de toets staat aan in de sneltoetsen van macOS, of een andere app heeft hem exclusief. Heeft een andere app hem gewoon vastgelegd, dan komt er geen melding en krijgt RitEiland hem. Die andere app hoort hem dan volgens Apple niet tot de rit voorbij is.
 
 Neem dit mee in stap 6 (pauze en opnieuw verbinden):
 
