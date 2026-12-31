@@ -1,5 +1,12 @@
 import Foundation
 
+/// De .fit is niet geschreven.
+public struct Bewaarfout: Error, Equatable {
+    public let reden: String
+    /// De hele rit staat in het logboek, dus een volgende start kan het opnieuw proberen.
+    public let staatInLogboek: Bool
+}
+
 /// Zet een rit elke seconde op schijf en maakt er aan het eind een .fit van.
 ///
 /// Het schrijven gebeurt op een eigen wachtrij. Een trage of volle schijf houdt
@@ -25,6 +32,7 @@ public actor Ritopname {
     /// Het laatste beeld, ook als het nog niet in een regel staat.
     private var laatste: Ritverslag.Regel?
     private(set) var isKlaar = false
+    private var bewaard: BewaardeRit?
 
     private var log: (plek: URL, bestand: Int32)?
     /// Wat nog op schijf moet.
@@ -87,6 +95,11 @@ public actor Ritopname {
     private func noteer(_ regel: Ritverslag.Regel) {
         regels.append(regel)
         wachtend += Ritverslag.logregel(regel)
+        werkLogBij()
+    }
+
+    private func werkLogBij() {
+        guard !wachtend.isEmpty else { return }
         do {
             let bestand = try openLog()
             // Een half geschreven stuk van een vorige poging wordt overschreven.
@@ -120,25 +133,34 @@ public actor Ritopname {
     }
 
     /// Sluit de rit af en schrijft de .fit. Beelden die daarna komen, tellen niet.
-    /// Lukt het niet, dan blijft het logboek staan voor `Ritmap.herstel`.
+    /// Lukt het niet, dan blijft alles bewaard en kan dit nog een keer.
     ///
     /// - Returns: leeg als er geen seconde is gereden.
-    public func rondAf() throws -> BewaardeRit? {
-        guard !isKlaar else { return nil }
+    public func rondAf() throws(Bewaarfout) -> BewaardeRit? {
         isKlaar = true
-        defer {
-            if let log { close(log.bestand) }
-            log = nil
-        }
+        if let bewaard { return bewaard }
         guard let kop, let laatste else { return nil }
-        if laatste.loopt || regels.last?.loopt == true {
+        if regels.last?.loopt == true {
             noteer(
                 .init(
                     ms: laatste.ms, gereden: laatste.gereden, loopt: false,
                     vermogen: laatste.vermogen, cadans: laatste.cadans))
+        } else {
+            werkLogBij()
         }
-        let bewaard = try map.bewaar(Ritverslag(kop: kop, regels: regels))
-        if let log { unlink(log.plek.path) }
+        do {
+            bewaard = try map.bewaar(Ritverslag(kop: kop, regels: regels))
+        } catch {
+            throw Bewaarfout(
+                reden: error.localizedDescription,
+                staatInLogboek: log != nil && wachtend.isEmpty)
+        }
+        // De .fit staat er. Het logboek is niet meer nodig.
+        if let log {
+            unlink(log.plek.path)
+            close(log.bestand)
+        }
+        log = nil
         return bewaard
     }
 }

@@ -77,7 +77,7 @@ Stap 7, nagebootst getest:
 - Dat gebeurt meteen na de laatste seconde, na Stop en na Command + Q. Het hoofdvenster toont de naam en de knop **Toon in Finder**.
 - Tijdens de rit gaat elke seconde meteen naar schijf. Na een crash maakt de app bij de volgende start vanzelf de .fit.
 - Een pauze staat als stilstand in het bestand. De fietstijd klopt dus. Trainer weg geeft geen 0 W, maar een gat.
-- Lukt het schrijven niet, dan komt er een rode melding en loopt de rit door. Een eerdere rit wordt nooit overschreven.
+- Lukt het schrijven niet, dan komt er een rode melding en loopt de rit door. De rit blijft dan in het geheugen, met een knop **Probeer opnieuw**. Een eerdere rit wordt nooit overschreven.
 - Een rit op de nagebootste trainer heet `NAGEBOOTST …`. Ook in het bestand staat `RitEiland (nagebootst)`.
 - Minder dan 1 seconde gereden: geen bestand.
 - Gecontroleerd met twee andere lezers, waaronder die van Garmin zelf: 60 minuten, een rit met pauze en wegvallende trainer, en een rit die na 12 seconden hard werd afgebroken. Duur, vermogen en cadans klopten.

@@ -98,8 +98,8 @@ func proefritmap() -> Ritmap {
         try Data().write(to: map.logplek)
         let rijder = rijder(map)
         rijder.start(lang)
-        try await wachtTot { rijder.bewaarfout != nil }
-        #expect(rijder.bewaarfout?.hasPrefix("De rit komt nu niet op schijf") == true)
+        try await wachtTot { rijder.logfout != nil }
+        #expect(rijder.logfout?.hasPrefix("De rit komt nu niet op schijf") == true)
         try await wachtTot {
             (rijder.beeld?.stand.resterendInRit).map { $0 < .seconds(598.8) } ?? false
         }
@@ -109,5 +109,28 @@ func proefritmap() -> Ritmap {
         rijder.stop()
         try await wachtTot { rijder.bewaarfout?.hasPrefix("De rit is niet als .fit bewaard") == true }
         #expect(rijder.bewaard == nil)
+        #expect(rijder.logfout == nil)
+        // Ook het logboek is mislukt, dus de rit staat alleen nog in het geheugen.
+        #expect(rijder.bewaarfout?.contains("Laat RitEiland open") == true)
+        try teken(
+            Hoofdvenster(rijder: rijder, ontwerpen: geenOntwerpen(), gekozen: .test), maat: maat,
+            als: "hoofdvenster-fit-mislukt")
+
+        try FileManager.default.removeItem(at: map.plek)
+        await rijder.sluitAf()
+        #expect(rijder.bewaard != nil)
+        #expect(rijder.bewaarfout == nil)
+        #expect(bestanden(map.plek).count == 1)
+    }
+
+    @Test func zonderGeredenSecondeZegtDeAppDat() async throws {
+        let map = proefritmap()
+        let rijder = rijder(map)
+        rijder.start(lang)
+        try await wachtTot { rijder.beeld != nil }
+        rijder.stop()
+        try await wachtTot { rijder.melding != nil }
+        #expect(rijder.melding == "Niets bewaard: er is geen seconde gereden.")
+        #expect(bestanden(map.plek).isEmpty)
     }
 }

@@ -215,7 +215,8 @@ private struct Ritpaneel: View {
                 training: training, ftp: rijder.ftp,
                 verstreken: training.duur - (stand?.resterendInRit ?? training.duur),
                 // Met een melding erbij past niet alles in het kleinste venster.
-                hoogte: rijder.bewaarfout == nil ? 140 : 80)
+                hoogte: rijder.logfout == nil && rijder.bewaarfout == nil
+                    && rijder.herstelfout == nil ? 140 : 80)
             if wacht {
                 Text(rijder.isZelfGepauzeerd ? "De rit begint in pauze." : "De rit begint zo.")
                     .foregroundStyle(.secondary)
@@ -334,14 +335,24 @@ private struct Bewaarregels: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            if let fout = rijder.logfout { regel(fout) }
             if let fout = rijder.bewaarfout {
-                Label(fout, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
-                    .lineLimit(3)
-                    .help(fout)
+                HStack {
+                    regel(fout)
+                    Spacer()
+                    Button("Probeer opnieuw", action: rijder.bewaarOpnieuw)
+                }
             }
+            if let fout = rijder.herstelfout { regel(fout) }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func regel(_ fout: String) -> some View {
+        Label(fout, systemImage: "exclamationmark.triangle.fill")
+            .foregroundStyle(.red)
+            .lineLimit(3)
+            .help(fout)
     }
 
     private func map(van rit: BewaardeRit) -> String {

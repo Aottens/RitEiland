@@ -315,13 +315,44 @@ import Testing
         let map = map
         try FileManager.default.createDirectory(at: plek, withIntermediateDirectories: true)
         try Data().write(to: map.plek)
-        let opname = try await rijd(training(30), op: map)
-        await #expect(throws: (any Error).self) { try await opname.rondAf() }
+        do {
+            let opname = try await rijd(training(30), op: map)
+            let fout = await #expect(throws: Bewaarfout.self) { try await opname.rondAf() }
+            #expect(fout?.staatInLogboek == true)
+        }
+        // De app is weg, en daarmee het slot.
         #expect(map.herstel().mislukt.count == 1)
         try FileManager.default.removeItem(at: map.plek)
         let herstel = map.herstel()
         #expect(try fit(herstel.bewaard.first).sessie[8] == 30_000)
         #expect(bestanden(map.logplek).isEmpty)
+    }
+
+    /// De schijf was de hele rit vol: er is ook geen logboek.
+    @Test func zonderLogboekBlijftDeRitInHetGeheugen() async throws {
+        let map = map
+        try FileManager.default.createDirectory(at: plek, withIntermediateDirectories: true)
+        try Data().write(to: map.plek)
+        try Data().write(to: map.logplek)
+        let opname = try await rijd(training(30), op: map)
+        let fout = await #expect(throws: Bewaarfout.self) { try await opname.rondAf() }
+        #expect(fout?.staatInLogboek == false)
+        try FileManager.default.removeItem(at: map.plek)
+        let rit = try await opname.rondAf()
+        #expect(try fit(rit).sessie[8] == 30_000)
+        // Nog een keer afronden maakt geen tweede bestand.
+        #expect(try await opname.rondAf() == rit)
+        #expect(bestanden(map.plek).count == 1)
+    }
+
+    @Test func beschadigdeMetingenGaanNietStilWeg() throws {
+        let map = map
+        try FileManager.default.createDirectory(at: map.logplek, withIntermediateDirectories: true)
+        try (Ritverslag.logregel(kop) + Data("kapot\nkapot\n".utf8))
+            .write(to: map.logplek.appending(path: "a.ritlog"))
+        try Data().write(to: map.logplek.appending(path: "leeg.ritlog"))
+        #expect(map.herstel().mislukt.count == 1)
+        #expect(bestanden(map.logplek) == ["a.ritlog.onleesbaar"])
     }
 
     /// Met echt vastleggen op de schijf.

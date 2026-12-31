@@ -78,13 +78,15 @@ public struct Ritmap: Sendable {
             }
             defer { close(slot) }
             do {
-                let verslag = try Ritverslag.lees(Data(contentsOf: log))
-                if let bewaard = try bewaar(verslag) { herstel.bewaard.append(bewaard) }
+                let inhoud = try Data(contentsOf: log)
+                // Een leeg bestand blijft over als de schijf bij het begin al vol was.
+                let verslag = inhoud.isEmpty ? nil : try Ritverslag.lees(inhoud)
+                if let verslag, let bewaard = try bewaar(verslag) { herstel.bewaard.append(bewaard) }
                 try FileManager.default.removeItem(at: log)
-            } catch Ritverslag.Leesfout.geenKop {
+            } catch let fout as Ritverslag.Leesfout where fout != .nieuwereVersie {
                 // Hier is niets meer van te maken. Bewaar het, maar probeer het niet elke keer.
                 try? FileManager.default.moveItem(at: log, to: log.appendingPathExtension("onleesbaar"))
-                herstel.mislukt.append("\(log.lastPathComponent): \(Ritverslag.Leesfout.geenKop.localizedDescription)")
+                herstel.mislukt.append("\(log.lastPathComponent): \(fout.localizedDescription)")
             } catch {
                 herstel.mislukt.append("\(log.lastPathComponent): \(error.localizedDescription)")
             }

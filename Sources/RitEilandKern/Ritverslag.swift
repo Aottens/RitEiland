@@ -50,11 +50,13 @@ public struct Ritverslag: Equatable, Sendable {
 
     public enum Leesfout: LocalizedError, Equatable {
         case geenKop
+        case geenRegels
         case nieuwereVersie
 
         public var errorDescription: String? {
             switch self {
             case .geenKop: "Het begin van het bestand is niet te lezen."
+            case .geenRegels: "De metingen in het bestand zijn niet te lezen."
             case .nieuwereVersie: "Het bestand is gemaakt met een nieuwere versie van RitEiland."
             }
         }
@@ -88,6 +90,8 @@ public struct Ritverslag: Equatable, Sendable {
             else { continue }
             regels.append(regel)
         }
+        // Eén halve regel is een crash vlak na het begin. Meer betekent schade.
+        if regels.isEmpty, stukken.count(where: { !$0.isEmpty }) > 1 { throw .geenRegels }
         return Ritverslag(kop: kop, regels: regels)
     }
 

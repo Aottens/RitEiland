@@ -24,8 +24,12 @@ final class Rijder {
     private(set) var bezetteToetsen: Set<Sneltoets> = []
     /// De laatste rit die als .fit is bewaard.
     private(set) var bewaard: BewaardeRit?
-    /// Waarom de rit nu niet op schijf komt, of een eerdere rit niet is bewaard.
+    /// Waarom de lopende rit nu niet op schijf komt.
+    private(set) var logfout: String?
+    /// Waarom een gestopte rit nog geen .fit heeft. Opnieuw proberen kan.
     private(set) var bewaarfout: String?
+    /// Waarom een rit van voor een crash niet te herstellen is.
+    private(set) var herstelfout: String?
 
     // Loopt niet door als de Mac slaapt. De rit staat dan dus stil.
     @ObservationIgnored private let klok = SuspendingClock()
@@ -36,6 +40,8 @@ final class Rijder {
     @ObservationIgnored private var taak: Task<Void, Never>?
     @ObservationIgnored private var testmeter: Trainertest?
     @ObservationIgnored private var opname: Ritopname?
+    /// Gestopte ritten die nog geen .fit hebben.
+    @ObservationIgnored private var teBewaren: [Ritopname] = []
     /// Schrijft de .fit van gestopte ritten, een voor een.
     @ObservationIgnored private var bewaartaak: Task<Void, Never>?
     /// Op Pauze geklikt terwijl de rit nog op de trainer wacht.
@@ -99,7 +105,8 @@ final class Rijder {
         // Loopt door als de Mac slaapt, zodat de tijden in het bestand kloppen.
         let wandklok = ContinuousClock()
         let nul = wandklok.now
-        bewaarfout = nil
+        logfout = nil
+        bewaard = nil
         let opname = ritmap.begin(
             naam: training.naam, isNagebootst: !(trainer is FtmsTrainer),
             tijd: { nul.duration(to: wandklok.now) },
@@ -176,6 +183,8 @@ final class Rijder {
         await taak?.value
         await apparatuur.trainer?.wachtOpOpenstaandDoel()
         await apparatuur.trainer?.verbreek()
+        // De laatste kans voor een rit die eerder niet te bewaren was.
+        if !teBewaren.isEmpty { bewaarOpnieuw() }
         // Liep al sinds het stoppen. Een trainer die zwijgt, houdt dit dus niet op.
         await bewaartaak?.value
     }
@@ -193,7 +202,7 @@ final class Rijder {
                 melding = "Een afgebroken rit is alsnog bewaard."
             }
             if !herstel.mislukt.isEmpty {
-                bewaarfout = "Een afgebroken rit is niet te bewaren: "
+                herstelfout = "Een afgebroken rit is niet te bewaren: "
                     + herstel.mislukt.joined(separator: " ")
             }
         }
@@ -203,23 +212,44 @@ final class Rijder {
     private func bewaar() {
         guard let opname else { return }
         self.opname = nil
+        logfout = nil
+        teBewaren.append(opname)
+        bewaarOpnieuw()
+    }
+
+    /// Schrijft elke gestopte rit die nog geen .fit heeft. Wat niet lukt, blijft
+    /// in het geheugen tot het wel lukt of de app sluit.
+    func bewaarOpnieuw() {
         let vorige = bewaartaak
+        let nummer = ritnummer
         bewaartaak = Task {
             await vorige?.value
-            do {
-                // Leeg als er geen seconde is gereden.
-                if let rit = try await opname.rondAf() { bewaard = rit }
-                bewaarfout = nil
-            } catch {
-                bewaarfout = "De rit is niet als .fit bewaard. Bij de volgende start probeert "
-                    + "RitEiland het opnieuw. Reden: \(error.localizedDescription)"
+            var fouten: [Bewaarfout] = []
+            for opname in teBewaren {
+                do throws(Bewaarfout) {
+                    if let rit = try await opname.rondAf() {
+                        bewaard = rit
+                    } else if nummer == ritnummer, melding == nil {
+                        melding = "Niets bewaard: er is geen seconde gereden."
+                    }
+                    teBewaren.removeAll { $0 === opname }
+                } catch {
+                    fouten.append(error)
+                }
+            }
+            bewaarfout = fouten.last.map {
+                "De rit is niet als .fit bewaard. "
+                    + (fouten.allSatisfy(\.staatInLogboek)
+                        ? "Bij de volgende start probeert RitEiland het opnieuw. "
+                        : "Laat RitEiland open, anders ben je hem kwijt. ")
+                    + "Reden: \($0.reden)"
             }
         }
     }
 
     private func meldLogboek(_ fout: String?, van nummer: Int) {
         guard nummer == ritnummer, opname != nil else { return }
-        bewaarfout = fout.map {
+        logfout = fout.map {
             "De rit komt nu niet op schijf, maar loopt gewoon door. Reden: \($0)"
         }
     }
