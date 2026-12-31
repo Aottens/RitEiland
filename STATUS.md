@@ -95,7 +95,7 @@ Stap 8, hartslag, nagebootst getest:
 
 ## Loopt nu
 
-Niets. Het onderzoek naar shifters, het tweede deel van stap 8, heeft een eigen PR en komt in `docs/SHIFTERS.md`.
+Niets. Het tweede deel van stap 8, het onderzoek naar shifters, staat in een eigen PR en gaat over `docs/SHIFTERS.md`.
 
 Voor de volgende sessie:
 
