@@ -15,6 +15,7 @@ public actor Ritspeler<Tijd: Clock> where Tijd.Duration == Duration {
     private var rit: Rit<Tijd.Instant>
     private let trainer: any Trainer
     private let klok: Tijd
+    private let hartslag: @Sendable () -> Int?
     /// Het laatst aangenomen doel, en in welke sessie. Leeg als het opnieuw gestuurd moet worden.
     private var gestuurd: (doel: Doelvermogen, sessie: Int)?
     /// De laatste keer dat het doel niet aankwam.
@@ -25,10 +26,16 @@ public actor Ritspeler<Tijd: Clock> where Tijd.Duration == Duration {
     /// Zo lang wacht de rit na een geweigerd of gemist doel.
     private static var naMislukken: Duration { .seconds(2) }
 
-    public init(rit: Rit<Tijd.Instant>, trainer: any Trainer, klok: Tijd) {
+    /// - Parameter hartslag: de hartslag op dit moment, of leeg. Mag nergens op
+    ///   wachten: zo houdt een hartslagmeter de rit en de trainer nooit op.
+    public init(
+        rit: Rit<Tijd.Instant>, trainer: any Trainer, klok: Tijd,
+        hartslag: @escaping @Sendable () -> Int? = { nil }
+    ) {
         self.rit = rit
         self.trainer = trainer
         self.klok = klok
+        self.hartslag = hartslag
     }
 
     public func zwaarder() { rit.zwaarder() }
@@ -126,7 +133,7 @@ public actor Ritspeler<Tijd: Clock> where Tijd.Duration == Duration {
         return Ritbeeld(
             waardes: EilandWaardes(
                 doel: rit.doel(op: nu).watt, gemeten: meting?.vermogen, cadans: meting?.cadans,
-                hartslag: nil, resterend: stand.resterendInBlok, verschil: rit.verschil,
+                hartslag: hartslag(), resterend: stand.resterendInBlok, verschil: rit.verschil,
                 volgendDoel: stand.volgendDoel?.watt),
             pauze: rit.pauze, stand: stand, trainerfout: meetfout ?? mislukt?.fout)
     }

@@ -2,13 +2,14 @@
 import Foundation
 import RitEilandKern
 
-/// De verbinding met één trainer via CoreBluetooth. Opent Bluetooth pas bij `sluitAan`.
+/// De verbinding met één trainer of hartslagmeter via CoreBluetooth. Opent Bluetooth pas bij `sluitAan`.
 ///
 /// Alles gebeurt op `rij`, ook wat CoreBluetooth meldt.
 public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
     public let berichten: AsyncStream<Radiobericht>
     private let meld: AsyncStream<Radiobericht>.Continuation
     private let id: UUID
+    private let soort: Apparaatsoort
     private let rij = DispatchQueue(label: "RitEiland.radio")
 
     private var centrale: CBCentralManager?
@@ -18,13 +19,15 @@ public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
     /// anders lijkt die melding over de nieuwe verbinding te gaan.
     private var wachtOpVerbreken = false
     private var apparaat: CBPeripheral?
-    private var bediening: CBCharacteristic?
+    /// Pas gevuld als het apparaat hierop berichten stuurt.
+    private var hoofdkenmerk: CBCharacteristic?
     private var functies: Data?
-    /// Wat nog moet gebeuren voordat de trainer klaar is voor opdrachten.
+    /// Wat nog moet gebeuren voordat het apparaat klaar is.
     private var teDoen: Set<CBUUID> = []
 
-    public init(id: UUID) {
+    public init(id: UUID, soort: Apparaatsoort = .trainer) {
         self.id = id
+        self.soort = soort
         (berichten, meld) = AsyncStream.makeStream()
     }
 
@@ -55,11 +58,11 @@ public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
 
     public func schrijf(_ opdracht: Data) {
         rij.async { [self] in
-            guard isAangesloten, let apparaat, let bediening else {
+            guard isAangesloten, let apparaat, let hoofdkenmerk else {
                 meld.yield(.nietGeschreven)
                 return
             }
-            apparaat.writeValue(opdracht, for: bediening, type: .withResponse)
+            apparaat.writeValue(opdracht, for: hoofdkenmerk, type: .withResponse)
         }
     }
 
@@ -113,7 +116,7 @@ public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
     private func vergeet() {
         apparaat?.delegate = nil
         apparaat = nil
-        bediening = nil
+        hoofdkenmerk = nil
         functies = nil
         teDoen = []
         if isAangesloten {
@@ -124,7 +127,7 @@ public final class BluetoothRadio: NSObject, Trainerradio, @unchecked Sendable {
 
     private func klaar(met kenmerk: CBUUID) {
         guard teDoen.remove(kenmerk) != nil, teDoen.isEmpty, wilAansluiten else { return }
-        guard bediening != nil else {
+        guard hoofdkenmerk != nil else {
             geefOp(.nietGeschikt)
             return
         }
@@ -154,7 +157,7 @@ extension BluetoothRadio: CBCentralManagerDelegate {
 
     public func centralManager(_ centrale: CBCentralManager, didConnect nieuw: CBPeripheral) {
         guard nieuw === apparaat else { return }
-        nieuw.discoverServices([Dienst.fiets, Dienst.vermogen])
+        nieuw.discoverServices(soort.diensten)
     }
 
     public func centralManager(
@@ -186,17 +189,13 @@ extension BluetoothRadio: CBPeripheralDelegate {
             return
         }
         let diensten = apparaat.services ?? []
-        guard diensten.contains(where: { $0.uuid == Dienst.fiets }) else {
+        guard diensten.contains(where: { $0.uuid == soort.hoofddienst }) else {
             geefOp(.nietGeschikt)
             return
         }
         teDoen = Set(diensten.map(\.uuid))
         for dienst in diensten {
-            apparaat.discoverCharacteristics(
-                dienst.uuid == Dienst.fiets
-                    ? [Kenmerk.functies, Kenmerk.fietsdata, Kenmerk.bediening, Kenmerk.status]
-                    : [Kenmerk.vermogensmeting],
-                for: dienst)
+            apparaat.discoverCharacteristics(soort.kenmerken(van: dienst.uuid), for: dienst)
         }
     }
 
@@ -206,7 +205,7 @@ extension BluetoothRadio: CBPeripheralDelegate {
     ) {
         guard apparaat === self.apparaat else { return }
         // Een storing zegt niets over wat de trainer kan. Cycling Power is een extraatje.
-        if error != nil, dienst.uuid == Dienst.fiets {
+        if error != nil, dienst.uuid == soort.hoofddienst {
             geefOp(.onbereikbaar)
             return
         }
@@ -228,13 +227,13 @@ extension BluetoothRadio: CBPeripheralDelegate {
         error: (any Error)?
     ) {
         guard apparaat === self.apparaat else { return }
-        if kenmerk.uuid == Kenmerk.bediening {
+        if kenmerk.uuid == soort.hoofdkenmerk {
             guard kenmerk.isNotifying else {
-                // Ook als de trainer het later zelf stopzet.
+                // Ook als het apparaat het later zelf stopzet.
                 if isAangesloten { laatLos() } else { geefOp(.onbereikbaar) }
                 return
             }
-            bediening = kenmerk
+            hoofdkenmerk = kenmerk
         }
         klaar(met: kenmerk.uuid)
     }
@@ -254,6 +253,7 @@ extension BluetoothRadio: CBPeripheralDelegate {
         case Kenmerk.fietsdata: meld.yield(.fietsdata(data))
         case Kenmerk.status: meld.yield(.status(data))
         case Kenmerk.vermogensmeting: meld.yield(.vermogensmeting(data))
+        case Kenmerk.hartslagmeting: meld.yield(.hartslagmeting(data))
         default: break
         }
     }
@@ -265,10 +265,10 @@ extension BluetoothRadio: CBPeripheralDelegate {
         meld.yield(error == nil ? .geschreven : .nietGeschreven)
     }
 
-    /// De trainer heeft zijn diensten veranderd. Opnieuw verbinden leest ze opnieuw.
+    /// Het apparaat heeft zijn diensten veranderd. Opnieuw verbinden leest ze opnieuw.
     public func peripheral(_ apparaat: CBPeripheral, didModifyServices weg: [CBService]) {
         guard apparaat === self.apparaat,
-            weg.contains(where: { [Dienst.fiets, Dienst.vermogen].contains($0.uuid) })
+            weg.contains(where: { soort.diensten.contains($0.uuid) })
         else { return }
         if isAangesloten { laatLos() } else { geefOp(.onbereikbaar) }
     }

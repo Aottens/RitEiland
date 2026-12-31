@@ -215,8 +215,9 @@ private struct Ritpaneel: View {
                 training: training, ftp: rijder.ftp,
                 verstreken: training.duur - (stand?.resterendInRit ?? training.duur),
                 // Met een melding erbij past niet alles in het kleinste venster.
-                hoogte: rijder.logfout == nil && rijder.bewaarfout == nil
+                hoogte: (rijder.logfout == nil && rijder.bewaarfout == nil
                     && rijder.herstelfout == nil ? 140 : 80)
+                    - (rijder.apparatuur.instellingen.hartslagmeter == nil ? 0 : 20))
             if wacht {
                 Text(rijder.isZelfGepauzeerd ? "De rit begint in pauze." : "De rit begint zo.")
                     .foregroundStyle(.secondary)
@@ -330,7 +331,7 @@ private struct Bewaarregels: View {
                     Button("Toon in Finder") { toonInFinder(rit.plek) }
                 }
                 if rit.isNagebootst {
-                    Text("Gereden op de nagebootste trainer. De waardes zijn verzonnen.")
+                    Text("Gereden op de nagebootste trainer. Vermogen en cadans zijn verzonnen.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -385,15 +386,21 @@ private struct TrainerRegel: View {
 
     var body: some View {
         HStack {
-            if let trainer = apparatuur.instellingen.trainer {
-                Trainerstand(naam: trainer.naam, toestand: apparatuur.toestand)
-            } else {
-                Label(
-                    "Geen trainer gekozen. Een rit loopt op een nagebootste trainer, "
-                        + "met verzonnen waardes.",
-                    systemImage: "info.circle")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                if let trainer = apparatuur.instellingen.trainer {
+                    Trainerstand(naam: trainer.naam, toestand: apparatuur.toestand)
+                } else {
+                    Label(
+                        "Geen trainer gekozen. Een rit loopt op een nagebootste trainer, "
+                            + "met verzonnen vermogen en cadans.",
+                        systemImage: "info.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let meter = apparatuur.instellingen.hartslagmeter {
+                    Hartslagregel(naam: meter.naam, apparatuur: apparatuur)
+                }
             }
             Spacer()
             SettingsLink { Text("Instellingen…") }

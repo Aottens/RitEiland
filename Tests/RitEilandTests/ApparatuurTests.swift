@@ -6,7 +6,7 @@ import Testing
 
 @testable import RitEiland
 
-struct Proefzoeker: Trainerzoeker {
+struct Proefzoeker: Apparaatzoeker {
     var berichten: [Zoekbericht] = []
     func zoek() -> AsyncStream<Zoekbericht> {
         // Blijft open, net als echt zoeken.
@@ -14,16 +14,25 @@ struct Proefzoeker: Trainerzoeker {
     }
 }
 
+/// Snel opnieuw proberen, zodat een test niet lang duurt.
+private let snelleHartslag: Hartslagmeter.Limieten = {
+    var limieten = Hartslagmeter.Limieten()
+    limieten.tussenPogingen = .milliseconds(20)
+    return limieten
+}()
+
 /// Eigen plek voor de instellingen en nooit echte Bluetooth.
 @MainActor
 func proefapparatuur(
     opslag: Instellingenopslag? = nil, zoeker: Proefzoeker = Proefzoeker(),
     limieten: FtmsTrainer.Limieten = .init(), zoektijd: Duration = .seconds(30),
-    radio: Proefradio = Proefradio()
+    radio: Proefradio = Proefradio(), hartslagzoeker: Proefzoeker = Proefzoeker(),
+    hartslagradio: Proefhartslagmeter = Proefhartslagmeter()
 ) -> Apparatuur {
     Apparatuur(
-        opslag: opslag ?? proefopslag(), zoeker: zoeker, maakRadio: { _ in radio },
-        limieten: limieten, zoektijd: zoektijd)
+        opslag: opslag ?? proefopslag(), zoeker: zoeker, hartslagzoeker: hartslagzoeker,
+        maakRadio: { _ in radio }, maakHartslagradio: { _ in hartslagradio },
+        limieten: limieten, hartslaglimieten: snelleHartslag, zoektijd: zoektijd)
 }
 
 /// Bewaart alleen in het geheugen.
@@ -35,7 +44,7 @@ private final class Geheugenplek: UserDefaults {
     override func set(_ waarde: Any?, forKey naam: String) { waardes[naam] = waarde }
 }
 
-let kickr = GevondenTrainer(id: UUID(), naam: "KICKR CORE 1234")
+let kickr = GevondenApparaat(id: UUID(), naam: "KICKR CORE 1234")
 
 /// Wacht hoogstens 10 seconden.
 @MainActor
@@ -56,15 +65,15 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         let apparatuur = proefapparatuur(
             opslag: opslag,
             zoeker: Proefzoeker(berichten: [
-                .gevonden(GevondenTrainer(id: kickr.id, naam: "Naamloos apparaat")),
+                .gevonden(GevondenApparaat(id: kickr.id, naam: "Naamloos apparaat")),
                 .gevonden(kickr),
             ]), radio: radio)
-        apparatuur.zoek()
-        try await wachtTot { apparatuur.gevonden == [kickr] }
-        #expect(apparatuur.zoekt)
+        apparatuur.trainers.zoek()
+        try await wachtTot { apparatuur.trainers.gevonden == [kickr] }
+        #expect(apparatuur.trainers.zoekt)
 
         apparatuur.kies(kickr)
-        #expect(!apparatuur.zoekt)
+        #expect(!apparatuur.trainers.zoekt)
         try await wachtTot { apparatuur.toestand == .verbonden }
         #expect(opslag.lees().trainer == kickr)
 
@@ -76,16 +85,16 @@ func wachtTot(_ klopt: () -> Bool) async throws {
 
     @Test func zoekenStoptVanzelf() async throws {
         let apparatuur = proefapparatuur(zoektijd: .milliseconds(50))
-        apparatuur.zoek()
-        #expect(apparatuur.zoekt)
-        try await wachtTot { !apparatuur.zoekt }
+        apparatuur.trainers.zoek()
+        #expect(apparatuur.trainers.zoekt)
+        try await wachtTot { !apparatuur.trainers.zoekt }
     }
 
     @Test func eenZoekfoutIsTeZien() async throws {
         let apparatuur = proefapparatuur(
             zoeker: Proefzoeker(berichten: [.mislukt(.bluetoothUit)]))
-        apparatuur.zoek()
-        try await wachtTot { apparatuur.zoekfout == .bluetoothUit }
+        apparatuur.trainers.zoek()
+        try await wachtTot { apparatuur.trainers.fout == .bluetoothUit }
     }
 
     @Test func deBewaardeTrainerVerbindtBijHetOpenen() async throws {
@@ -103,9 +112,14 @@ func wachtTot(_ klopt: () -> Bool) async throws {
             maakRadio: { _ in
                 Issue.record("er mag geen radio komen")
                 return Proefradio()
+            },
+            maakHartslagradio: { _ in
+                Issue.record("er mag geen radio komen")
+                return Proefhartslagmeter()
             })
         apparatuur.begin()
         #expect(apparatuur.trainer == nil)
+        #expect(apparatuur.hartslagmeter == nil)
     }
 
     /// Begint pas als de trainer heeft gemeld dat er wordt getrapt.
@@ -261,18 +275,18 @@ func wachtTot(_ klopt: () -> Bool) async throws {
     // MARK: Uiterlijk
 
     @Test func afbeeldingenVanDeVensters() async throws {
-        let maat = NSSize(width: 500, height: 640)
+        let maat = NSSize(width: 500, height: 720)
         let zonder = proefapparatuur()
         try teken(
             Instellingenvenster(rijder: Rijder(map: leeg, apparatuur: zonder, ritmap: proefritmap(), toetsenbord: Proeftoetsenbord())), maat: maat,
             als: "instellingen-geen-trainer")
 
-        let ander = GevondenTrainer(id: UUID(), naam: "KICKR CORE 5678")
+        let ander = GevondenApparaat(id: UUID(), naam: "KICKR CORE 5678")
         let met = proefapparatuur(zoeker: Proefzoeker(berichten: [.gevonden(kickr), .gevonden(ander)]))
         let rijder = Rijder(map: leeg, apparatuur: met, ritmap: proefritmap(), toetsenbord: Proeftoetsenbord())
         met.kies(kickr)
-        met.zoek()
-        try await wachtTot { met.toestand == .verbonden && met.gevonden.count == 2 }
+        met.trainers.zoek()
+        try await wachtTot { met.toestand == .verbonden && met.trainers.gevonden.count == 2 }
         try teken(
             Instellingenvenster(rijder: rijder), maat: maat, als: "instellingen")
         met.stopMetZoeken()

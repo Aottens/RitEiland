@@ -2,7 +2,7 @@ import RitEilandKern
 import Sneltoetsen
 import SwiftUI
 
-/// Trainer, FTP, stapgrootte en maximum. Elke wijziging is meteen bewaard.
+/// Trainer, hartslagmeter, FTP, stapgrootte en maximum. Elke wijziging is meteen bewaard.
 struct Instellingenvenster: View {
     let rijder: Rijder
     @Bindable private var apparatuur: Apparatuur
@@ -20,13 +20,14 @@ struct Instellingenvenster: View {
             }
             Group {
                 trainer
+                hartslagmeter
                 rijden
                 pauze
             }
             .disabled(rijder.isBezig)
         }
         .formStyle(.grouped)
-        .frame(width: 500, height: 640)
+        .frame(width: 500, height: 720)
         .onDisappear { apparatuur.stopMetZoeken() }
     }
 
@@ -47,36 +48,48 @@ struct Instellingenvenster: View {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Geen trainer gekozen")
-                        Text("Een rit loopt nu op een nagebootste trainer, met verzonnen waardes.")
+                        Text("Een rit loopt nu op een nagebootste trainer, met verzonnen vermogen en cadans.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 } icon: {
                     Image(systemName: "circle.dashed").foregroundStyle(.secondary)
                 }
             }
-            ForEach(apparatuur.gevonden.filter { $0.id != apparatuur.instellingen.trainer?.id }) {
-                gevonden in
-                LabeledContent(gevonden.naam) {
-                    Button("Kies") { apparatuur.kies(gevonden) }
-                }
-            }
-            HStack {
-                if let fout = apparatuur.zoekfout {
-                    Text(fout.uitleg).foregroundStyle(.red)
-                } else if apparatuur.zoekt {
-                    ProgressView().controlSize(.small)
-                    Text("Zoeken… Trap even, dan wordt de trainer wakker.")
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if apparatuur.zoekt {
-                    Button("Stop met zoeken") { apparatuur.stopMetZoeken() }
-                } else {
-                    Button("Zoek trainers") { apparatuur.zoek() }
-                }
-            }
+            Zoekregels(
+                lijst: apparatuur.trainers, gekozen: apparatuur.instellingen.trainer,
+                knop: "Zoek trainers", tip: "Trap even, dan wordt de trainer wakker.",
+                kies: apparatuur.kies)
         } header: {
             Text("Trainer")
+        }
+    }
+
+    // MARK: Hartslagmeter
+
+    private var hartslagmeter: some View {
+        Section("Hartslagmeter") {
+            if let gekozen = apparatuur.instellingen.hartslagmeter {
+                HStack {
+                    Hartslagstand(naam: gekozen.naam, apparatuur: apparatuur)
+                    Spacer()
+                    Button("Vergeet") { apparatuur.vergeetHartslagmeter() }
+                }
+            } else {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Geen hartslagmeter gekozen")
+                        Text("Dat hoeft niet. In het eiland staat dan een streepje.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "circle.dashed").foregroundStyle(.secondary)
+                }
+            }
+            Zoekregels(
+                lijst: apparatuur.hartslagmeters, gekozen: apparatuur.instellingen.hartslagmeter,
+                knop: "Zoek hartslagmeters",
+                tip: "Doe de band om, of zet op je horloge het delen van je hartslag aan.",
+                kies: apparatuur.kiesHartslagmeter)
         }
     }
 
@@ -127,6 +140,37 @@ struct Instellingenvenster: View {
     }
 }
 
+/// Wat er is gevonden, en de knop om te zoeken.
+private struct Zoekregels: View {
+    let lijst: Zoeklijst
+    let gekozen: GevondenApparaat?
+    let knop: String
+    let tip: String
+    let kies: (GevondenApparaat) -> Void
+
+    var body: some View {
+        ForEach(lijst.gevonden.filter { $0.id != gekozen?.id }) { gevonden in
+            LabeledContent(gevonden.naam) {
+                Button("Kies") { kies(gevonden) }
+            }
+        }
+        HStack {
+            if let fout = lijst.fout {
+                Text(fout.uitleg).foregroundStyle(.red)
+            } else if lijst.zoekt {
+                ProgressView().controlSize(.small)
+                Text("Zoeken… \(tip)").foregroundStyle(.secondary)
+            }
+            Spacer()
+            if lijst.zoekt {
+                Button("Stop met zoeken") { lijst.stop() }
+            } else {
+                Button(knop) { lijst.zoek() }
+            }
+        }
+    }
+}
+
 private struct Getalveld: View {
     let naam: String
     let uitleg: String
@@ -149,43 +193,6 @@ private struct Getalveld: View {
         } label: {
             Text(naam)
             Text(verbatim: "\(uitleg) \(bereik.lowerBound) tot \(bereik.upperBound) \(eenheid).")
-        }
-    }
-}
-
-/// De naam van de trainer, met een bolletje en de stand eronder.
-struct Trainerstand: View {
-    let naam: String
-    let toestand: Trainertoestand
-
-    var body: some View {
-        Label {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(naam)
-                Text(tekst).font(.caption).foregroundStyle(.secondary)
-            }
-        } icon: {
-            Image(systemName: "circle.fill").foregroundStyle(kleur)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var tekst: String {
-        switch toestand {
-        case .los: "Niet verbonden"
-        case .verbinden: "Verbinden…"
-        case .verbonden: "Verbonden"
-        case .fout(.onbereikbaar): "Niet gevonden. Trap even. RitEiland blijft zoeken."
-        case .fout(let fout): fout.uitleg
-        }
-    }
-
-    private var kleur: Color {
-        switch toestand {
-        case .los: .gray
-        case .verbinden: .orange
-        case .verbonden: .green
-        case .fout: .red
         }
     }
 }

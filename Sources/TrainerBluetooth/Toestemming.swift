@@ -17,9 +17,48 @@ func fout(bij stand: CBManagerState) -> Trainerfout? {
     }
 }
 
+/// Naar wat voor apparaat de app zoekt, en wat het moet kunnen.
+public enum Apparaatsoort: Sendable {
+    case trainer
+    case hartslagmeter
+
+    /// Zonder deze dienst is het apparaat niet geschikt.
+    var hoofddienst: CBUUID {
+        switch self {
+        case .trainer: Dienst.fiets
+        case .hartslagmeter: Dienst.hartslag
+        }
+    }
+
+    var diensten: [CBUUID] {
+        switch self {
+        case .trainer: [Dienst.fiets, Dienst.vermogen]
+        case .hartslagmeter: [Dienst.hartslag]
+        }
+    }
+
+    /// Zonder berichten van dit kenmerk doet het apparaat niets voor de app.
+    var hoofdkenmerk: CBUUID {
+        switch self {
+        case .trainer: Kenmerk.bediening
+        case .hartslagmeter: Kenmerk.hartslagmeting
+        }
+    }
+
+    func kenmerken(van dienst: CBUUID) -> [CBUUID] {
+        switch dienst {
+        case Dienst.fiets:
+            [Kenmerk.functies, Kenmerk.fietsdata, Kenmerk.bediening, Kenmerk.status]
+        case Dienst.vermogen: [Kenmerk.vermogensmeting]
+        default: [Kenmerk.hartslagmeting]
+        }
+    }
+}
+
 enum Dienst {
     static let fiets = CBUUID(string: Ftms.dienst)
     static let vermogen = CBUUID(string: Ftms.vermogensdienst)
+    static let hartslag = CBUUID(string: Hartslagmeting.dienst)
 }
 
 enum Kenmerk {
@@ -28,4 +67,5 @@ enum Kenmerk {
     static let bediening = CBUUID(string: Ftms.bediening)
     static let status = CBUUID(string: Ftms.status)
     static let vermogensmeting = CBUUID(string: Ftms.vermogensmeting)
+    static let hartslagmeting = CBUUID(string: Hartslagmeting.kenmerk)
 }

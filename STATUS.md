@@ -82,9 +82,20 @@ Stap 7, nagebootst getest:
 - Minder dan 1 seconde gereden: geen bestand.
 - Gecontroleerd met twee andere lezers, waaronder die van Garmin zelf: 60 minuten, een rit met pauze en wegvallende trainer, en een rit die na 12 seconden hard werd afgebroken. Duur, vermogen en cadans klopten.
 
+Stap 8, hartslag, nagebootst getest:
+
+- Instellingen heeft een deel **Hartslagmeter**: zoeken, kiezen en vergeten. De keuze blijft bewaard.
+- Gemaakt voor meters die de standaarddienst van Bluetooth (`0x180D`) gebruiken en uitzenden. De berichten zijn byte voor byte nagebootst getest.
+- Is hij verbonden, dan staat de hartslag van dit moment in Instellingen en in het hoofdvenster.
+- Tijdens een rit staat de hartslag in het eiland en in de .fit, met het gemiddelde en de hoogste.
+- Valt de hartslag weg, dan loopt de rit door. Na hoogstens 5 seconden staat er een streepje. In de .fit is het veld dan leeg. De app verbindt vanzelf opnieuw.
+- Voelt de meter je huid niet, dan staat er ook een streepje.
+- De rit en de trainer wachten nooit op de hartslagmeter. Zonder hartslagmeter werkt alles zoals eerst.
+- Een rit op de nagebootste trainer heet `NAGEBOOTST …`, ook met een hartslagmeter erbij.
+
 ## Loopt nu
 
-Niets. Stap 8 is de volgende: hartslag, en daarna uitzoeken of shifters werken.
+Niets. Het tweede deel van stap 8, het onderzoek naar shifters, staat in een eigen PR en gaat over `docs/SHIFTERS.md`.
 
 Voor de volgende sessie:
 
@@ -106,13 +117,13 @@ Voor de volgende sessie:
 
 - Bekend: is het bewaren bij Command + Q na 10 seconden nog bezig, bijvoorbeeld door een schijf die hangt, dan sluit de app zonder te vragen (`Appregelaar.applicationShouldTerminate`). Wat in het logboek staat, wordt bij de volgende start hersteld.
 
-Neem dit mee in stap 8 (hartslag):
+Over de hartslag:
 
-- `waardes.hartslag` in `Ritbeeld` is nu altijd leeg. Vul hem in `Ritspeler.werkBij`.
-- Voeg `hartslag: Int?` toe aan `Ritverslag.Regel`. Dan blijft een ouder logboek leesbaar en hoeft `Kop.hoogsteVersie` niet omhoog.
-- In `Fit` komt de hartslag als `.getal8` in veld 3 van de meting, het gemiddelde en de hoogste in veld 15 en 16 van de ronde en 16 en 17 van de sessie. Zoek die nummers na in het FIT-profiel. Een meting met alleen een hartslag moet dan ook mee.
-- Een hartslag die wegvalt zet de rit niet stil. Het veld is dan leeg, niet 0.
-- `RitopnameTests` vergelijkt een heel bestand byte voor byte. Die test verandert dus mee.
+- `Hartslagmeter` houdt de verbinding vast en onthoudt de laatste meting. `Ritspeler` krijgt een functie die de hartslag meteen geeft, zonder `await`. Houd dat zo: dan kan de meter de rit nooit ophouden.
+- `Hartslagmeter` stopt nooit met proberen, ook niet bij `nietGeschikt`. Een horloge kan het delen van de hartslag even uit hebben staan.
+- `BluetoothRadio` en `BluetoothZoeker` krijgen een `Apparaatsoort` mee: trainer of hartslagmeter.
+- `Proefhartslagmeter` is de nagebootste meter voor de tests.
+- `Ritverslag.Regel.hartslag` mag ontbreken. Een ouder logboek blijft dus leesbaar en `Kop.hoogsteVersie` is nog 1.
 
 ## Wacht op de eigenaar
 
@@ -164,8 +175,21 @@ En de test van stap 7, na een rit op de Kickr. Die duurt 5 minuten.
 3. Klik op **Stop** en daarna op **Toon in Finder**. Goed is: er staat een .fit met de datum en tijd van nu, zonder `NAGEBOOTST` ervoor.
 4. Open het bestand in een programma dat je al gebruikt voor je ritten. Goed is: ongeveer 3 minuten fietstijd, en het vermogen en de cadans die je in het eiland zag.
 
+En de test van stap 8, met je hartslagband of horloge. Die duurt 5 minuten. Zonder gekozen trainer loopt de rit op de nagebootste.
+
+1. Doe de band om. Gebruik je een horloge, zet daar dan het delen van je hartslag aan.
+2. Open RitEiland, druk op Command + komma en klik op **Zoek hartslagmeters**. Goed is: je band of horloge staat binnen 30 seconden in de lijst.
+3. Klik op **Kies**. Goed is: een groen bolletje, met `Verbonden` en je hartslag erachter.
+4. Kies in het hoofdvenster `50min 120-135W` en klik op **Start**. Heb je een Kickr gekozen, trap dan mee. Goed is: in het eiland staat boven `hartslag` hetzelfde getal als op je band of horloge, met hoogstens een paar slagen verschil.
+5. Doe de band af, of zet het delen uit, en wacht 30 seconden. Goed is: er staat een streepje en de resterende tijd loopt door.
+6. Doe hem weer om. Goed is: binnen 30 seconden staat je hartslag er weer.
+7. Klik op **Stop** en open de .fit in een programma dat je al gebruikt. Goed is: je ziet je hartslag, met een gat op de plek van stap 5.
+
+Vertel ook welke band of welk horloge het is.
+
 ## Nog niet getest op echte apparaten
 
+- Alles met een echte hartslagmeter: zoeken, verbinden, meten en opnieuw verbinden. Sommige horloges krijgen na een tijd een ander nummer van macOS. Dan moet je hem opnieuw kiezen.
 - Een .fit van een echte rit, en het openen in Garmin Connect, Strava of een ander programma. Er is niets naar een website gestuurd.
 - Een echte stroomstoring tijdens een rit. Wel getest: het programma hard afbreken, en een logboek dat op een willekeurige plek is afgekapt.
 

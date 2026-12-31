@@ -122,7 +122,8 @@ final class Rijder {
                 schakelstap: instellingen.schakelstap,
                 rustwatt: instellingen.rustwatt, pauzeNa: .seconds(instellingen.pauzeNa),
                 terugIn: .seconds(instellingen.terugIn)),
-            trainer: trainer, klok: klok)
+            trainer: trainer, klok: klok,
+            hartslag: { [meter = apparatuur.hartslagmeter] in meter?.hartslag })
         self.speler = speler
         bezetteToetsen = toetsenbord.legVast([
             .zwaarder: { [weak self] in self?.zwaarder() },
@@ -185,6 +186,7 @@ final class Rijder {
         // Ook een rit die eerder niet te bewaren was. Voor het wachten op de
         // trainer, want dat kan langer duren dan de app open blijft.
         if !teBewaren.isEmpty { bewaarOpnieuw() }
+        await apparatuur.hartslagmeter?.verbreek()
         await taak?.value
         await apparatuur.trainer?.wachtOpOpenstaandDoel()
         await apparatuur.trainer?.verbreek()

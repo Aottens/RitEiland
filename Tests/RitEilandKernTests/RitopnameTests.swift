@@ -105,11 +105,12 @@ import Testing
     }
 
     private func regel(
-        _ seconde: Double, gereden: Double? = nil, loopt: Bool = true, vermogen: Int? = 100, cadans: Int? = 90
+        _ seconde: Double, gereden: Double? = nil, loopt: Bool = true, vermogen: Int? = 100, cadans: Int? = 90,
+        hartslag: Int? = nil
     ) -> Ritverslag.Regel {
         .init(
             ms: Int(seconde * 1000), gereden: Int((gereden ?? seconde) * 1000), loopt: loopt,
-            vermogen: vermogen, cadans: cadans)
+            vermogen: vermogen, cadans: cadans, hartslag: hartslag)
     }
     private let kop = Ritverslag.Kop(naam: "Proef", begin: 1_798_744_500, tijdzone: 3600, isNagebootst: false)
 
@@ -117,12 +118,18 @@ import Testing
         let fit = try Fitlezer(try #require(Fit.bestand(Ritverslag(kop: kop, regels: [
             regel(0), regel(1, vermogen: 0, cadans: 0), regel(2, vermogen: nil),
             regel(3, vermogen: nil, cadans: nil), regel(4, vermogen: 70_000, cadans: 300),
-            regel(5, vermogen: -5),
+            regel(5, vermogen: -5), regel(6, vermogen: nil, cadans: nil, hartslag: 120),
+            regel(7, hartslag: 131),
         ]))))
         // Een meting zonder enige waarde mag niet, dus seconde 3 ontbreekt.
-        #expect(fit.seconden == [0, 1, 2, 4, 5])
-        #expect(fit.metingen.map { $0.getallen[7] } == [100, 0, nil, 65_534, 0])
-        #expect(fit.metingen.map { $0.getallen[4] } == [90, 0, 90, 254, 90])
+        #expect(fit.seconden == [0, 1, 2, 4, 5, 6, 7])
+        #expect(fit.metingen.map { $0.getallen[7] } == [100, 0, nil, 65_534, 0, nil, 100])
+        #expect(fit.metingen.map { $0.getallen[4] } == [90, 0, 90, 254, 90, nil, 90])
+        #expect(fit.metingen.map { $0.getallen[3] } == [nil, nil, nil, nil, nil, 120, 131])
+        // Alleen wat gemeten is, telt mee: 125,5 is naar boven afgerond.
+        let ronde = try #require(fit.alle(19).first).getallen
+        #expect([ronde[15], ronde[16]] == [126, 131])
+        #expect([fit.sessie[16], fit.sessie[17]] == [126, 131])
     }
 
     /// De Mac sliep 10 minuten: er zijn geen regels en de rit stond stil.
@@ -147,7 +154,7 @@ import Testing
     /// Met de hand uitgeschreven volgens de beschrijving van Garmin.
     @Test func deBytesKloppenMetDeBeschrijving() throws {
         let bestand = try #require(Fit.bestand(Ritverslag(kop: kop, regels: [
-            regel(0), regel(1, loopt: false),
+            regel(0, hartslag: 121), regel(1, loopt: false),
         ])))
         let hex = bestand.map { String(format: "%02X", $0) }.joined()
         // Begin: 1798744500 - 631065600 = 1167678900 = 0x45995DB4, laagste byte eerst.
@@ -166,17 +173,17 @@ import Testing
                 // event (21): tijd, klok, start.
                 "42 0000 1500 03 FD0486 000100 010100",
                 "02 B45D9945 00 00",
-                // record (20): tijd, cadans 90, vermogen 100.
-                "43 0000 1400 03 FD0486 040102 070284",
-                "03 B45D9945 5A 6400",
+                // record (20): tijd, hartslag 121, cadans 90, vermogen 100.
+                "43 0000 1400 04 FD0486 030102 040102 070284",
+                "03 B45D9945 79 5A 6400",
                 // event: klok, stop_all.
                 "02 B55D9945 00 04",
                 // lap (19).
-                "44 0000 1300 0E FE0284 FD0486 000100 010100 020486 070486 080486 110102 120102 130284 140284 180100 190100 270100",
-                "04 0000 B55D9945 09 01 B45D9945 E8030000 E8030000 5A 5A 6400 6400 07 02 06",
+                "44 0000 1300 10 FE0284 FD0486 000100 010100 020486 070486 080486 0F0102 100102 110102 120102 130284 140284 180100 190100 270100",
+                "04 0000 B55D9945 09 01 B45D9945 E8030000 E8030000 79 79 5A 5A 6400 6400 07 02 06",
                 // session (18).
-                "45 0000 1200 10 FE0284 FD0486 000100 010100 020486 070486 080486 050100 060100 120102 130102 140284 150284 190284 1A0284 1C0100",
-                "05 0000 B55D9945 08 01 B45D9945 E8030000 E8030000 02 06 5A 5A 6400 6400 0000 0100 00",
+                "45 0000 1200 12 FE0284 FD0486 000100 010100 020486 070486 080486 050100 060100 100102 110102 120102 130102 140284 150284 190284 1A0284 1C0100",
+                "05 0000 B55D9945 08 01 B45D9945 E8030000 E8030000 02 06 79 79 5A 5A 6400 6400 0000 0100 00",
                 // activity (34), met de plaatselijke tijd: een uur later.
                 "46 0000 2200 07 FD0486 000486 010284 020100 030100 040100 050486",
                 "06 B55D9945 E8030000 0100 00 1A 01 C56B9945",
@@ -232,6 +239,18 @@ import Testing
         }
         #expect(meeste == 6)
         #expect(throws: Ritverslag.Leesfout.geenKop) { try Ritverslag.lees(Data(data.prefix(20))) }
+    }
+
+    /// Zo schreef de app het voordat er een hartslag was.
+    @Test func eenOuderLogboekBlijftLeesbaar() throws {
+        let tekst = """
+            {"begin":1798744500,"isNagebootst":false,"naam":"Proef","tijdzone":3600,"versie":1}
+            {"cadans":90,"gereden":0,"loopt":true,"ms":0,"vermogen":100}
+            {"cadans":90,"gereden":1000,"loopt":false,"ms":1000,"vermogen":100}
+
+            """
+        let verslag = try Ritverslag.lees(Data(tekst.utf8))
+        #expect(verslag == Ritverslag(kop: kop, regels: [regel(0), regel(1, loopt: false)]))
     }
 
     @Test func eenRitDieLooptWordtNietHersteld() async throws {
