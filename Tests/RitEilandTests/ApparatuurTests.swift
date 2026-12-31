@@ -149,16 +149,18 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), toetsenbord: Proeftoetsenbord())
         rijder.apparatuur.begin()
         rijder.start(lang)
-        #expect(!rijder.isPauze)
+        #expect(!rijder.isZelfGepauzeerd)
         rijder.pauzeOfVerder()
-        #expect(rijder.isPauze)
+        #expect(rijder.isZelfGepauzeerd)
         try await Task.sleep(for: .milliseconds(50))
         radio.komTerug()
         try await wachtTot { rijder.beeld != nil }
-        #expect(rijder.isPauze)
+        #expect(rijder.isZelfGepauzeerd)
         try await wachtTot { radio.doelen == [50] }
         rijder.pauzeOfVerder()
-        try await wachtTot { radio.doelen == [50, 100] }
+        // Daarna gaat het doel geleidelijk terug naar het blok.
+        try await wachtTot { radio.doelen.count > 2 }
+        #expect(radio.doelen.allSatisfy { (50...100).contains($0) })
         rijder.stop()
     }
 
@@ -183,6 +185,57 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         #expect(!rijder.isBezig)
     }
 
+    /// Een rit op een radio die net is weggevallen.
+    private func ritZonderTrainer() async throws -> (Rijder, Proefradio) {
+        let opslag = proefopslag()
+        opslag.bewaar(Instellingen(trainer: kickr))
+        let radio = Proefradio()
+        let rijder = Rijder(
+            map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio),
+            toetsenbord: Proeftoetsenbord())
+        rijder.apparatuur.begin()
+        rijder.start(lang)
+        try await wachtTot { radio.doelen == [100] }
+        radio.valWeg()
+        try await wachtTot { rijder.beeld?.pauze == .trainerWeg }
+        return (rijder, radio)
+    }
+
+    @Test func stopTijdensHetVerbindenGeeftDaarnaAlsnogHetRustdoel() async throws {
+        let (rijder, radio) = try await ritZonderTrainer()
+        try teken(
+            Hoofdvenster(rijder: rijder, ontwerpen: geenOntwerpen()),
+            maat: NSSize(width: 760, height: 480), als: "hoofdvenster-trainer-weg")
+        rijder.stop()
+        #expect(!rijder.isBezig)
+        radio.komTerug()
+        try await wachtTot { radio.doelen == [100, 50] }
+    }
+
+    @Test func commandQTijdensHetVerbindenWachtOpDeTrainer() async throws {
+        let (rijder, radio) = try await ritZonderTrainer()
+        var doelenBijSluiten: [[Int]] = []
+        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen()) {
+            doelenBijSluiten.append(radio.doelen)
+        }
+        _ = regelaar.applicationShouldTerminate(NSApplication.shared)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(doelenBijSluiten.isEmpty)
+        radio.komTerug()
+        try await wachtTot { !doelenBijSluiten.isEmpty }
+        #expect(doelenBijSluiten == [[100, 50]])
+    }
+
+    @Test func eenTrainerDieNietTerugkomtHoudtHetSluitenNietTegen() async throws {
+        let (rijder, _) = try await ritZonderTrainer()
+        var gesloten = false
+        let regelaar = Appregelaar(
+            rijder: rijder, ontwerpen: geenOntwerpen(), wachttijd: .milliseconds(100)
+        ) { gesloten = true }
+        _ = regelaar.applicationShouldTerminate(NSApplication.shared)
+        try await wachtTot { gesloten }
+    }
+
     @Test func eenZwijgendeTrainerHoudtHetSluitenNietTegen() async throws {
         let opslag = proefopslag()
         opslag.bewaar(Instellingen(trainer: kickr))
@@ -201,7 +254,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
     // MARK: Uiterlijk
 
     @Test func afbeeldingenVanDeVensters() async throws {
-        let maat = NSSize(width: 500, height: 480)
+        let maat = NSSize(width: 500, height: 640)
         let zonder = proefapparatuur()
         try teken(
             Instellingenvenster(rijder: Rijder(map: leeg, apparatuur: zonder, toetsenbord: Proeftoetsenbord())), maat: maat,

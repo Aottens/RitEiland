@@ -17,6 +17,9 @@ import Testing
             #expect(begin.ftp == 195)
             #expect(begin.schakelstap == 5)
             #expect(begin.grenzen == Vermogensgrenzen(laagste: 40, hoogste: 600))
+            #expect(begin.pauzeNa == 3)
+            #expect(begin.rustwatt == 50)
+            #expect(begin.terugIn == 10)
             #expect(begin.trainer == nil)
         }
     }
@@ -24,7 +27,8 @@ import Testing
     @Test func blijvenBewaard() throws {
         try metPlek { plek in
             let trainer = GevondenTrainer(id: UUID(), naam: "KICKR CORE 1234")
-            let nieuw = Instellingen(ftp: 210, schakelstap: 10, hoogsteDoel: 400, trainer: trainer)
+            let nieuw = Instellingen(ftp: 210, schakelstap: 10, hoogsteDoel: 400, pauzeNa: 5, rustwatt: 60, terugIn: 0,
+                trainer: trainer)
             Instellingenopslag(plek).bewaar(nieuw)
             #expect(Instellingenopslag(plek).lees() == nieuw)
             Instellingenopslag(plek).bewaar(Instellingen())
@@ -40,6 +44,15 @@ import Testing
         instellingen.hoogsteDoel = 1
         #expect(instellingen == Instellingen(ftp: 500, schakelstap: 50, hoogsteDoel: 100))
         #expect(instellingen.grenzen == Vermogensgrenzen(laagste: 40, hoogste: 100))
+    }
+
+    @Test func pauzewaardesBlijvenBinnenHetBereik() {
+        var instellingen = Instellingen(pauzeNa: 0, rustwatt: 0, terugIn: -1)
+        #expect(instellingen == Instellingen(pauzeNa: 2, rustwatt: 40, terugIn: 0))
+        instellingen.pauzeNa = 999
+        instellingen.rustwatt = 999
+        instellingen.terugIn = 999
+        #expect(instellingen == Instellingen(pauzeNa: 30, rustwatt: 100, terugIn: 60))
     }
 
     @Test func kapotteOpslagGeeftBruikbareWaardes() throws {

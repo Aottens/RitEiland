@@ -16,6 +16,9 @@ private actor TrageTrainer: Trainer {
         try await trainer.stelDoelIn(doel)
         doelen.append(doel.watt)
     }
+    func stelDoelInZodraVerbonden(_ doel: Doelvermogen) async {
+        await trainer.stelDoelInZodraVerbonden(doel)
+    }
     func meet() async throws(Trainerfout) -> Meting {
         // Ook na annuleren echt wachten, want een antwoord is dan al onderweg.
         await Task.detached { try? await Task.sleep(for: .milliseconds(300)) }.value

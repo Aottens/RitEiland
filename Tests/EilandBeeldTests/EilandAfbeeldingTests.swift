@@ -74,6 +74,19 @@ import Testing
         #expect(pixels.felste(x: midden + 88 + kant..<midden + 90 + kant, y: 0..<20) == 0)
     }
 
+    @Test func elkeRedenVoorEenPauzeZietErAndersUit() throws {
+        let beelden = try [Pauzereden?.none, .zelf, .nietGetrapt, .trainerWeg].map {
+            let beeld = try EilandAfbeelding.teken(
+                .voorbeeld, uitsparing: echteMaat, pauze: $0, schaal: 1)
+            let pixels = try Pixels(beeld)
+            let midden = pixels.breedte / 2
+            // De tekst past naast de camera.
+            #expect(pixels.felste(x: midden - 92..<midden + 90, y: 0..<34) == 0)
+            return try #require(beeld.dataProvider?.data as Data?)
+        }
+        #expect(Set(beelden).count == 4)
+    }
+
     @Test func bewaartEenLeesbarePNG() throws {
         let map = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: map) }

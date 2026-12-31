@@ -15,16 +15,32 @@ public struct Instellingen: Codable, Equatable, Sendable {
     public var hoogsteDoel: Int {
         didSet { hoogsteDoel = Self.binnen(Self.hoogsteDoelBereik, hoogsteDoel) }
     }
+    /// In seconden. Korter zou de rit bij een hapering al stilzetten.
+    public static let pauzeNaBereik = 2...30
+    public static let rustwattBereik = Vermogensgrenzen.uiterste.lowerBound...100
+    /// In seconden. Bij 0 springt het doel meteen terug.
+    public static let terugInBereik = 0...60
+
+    /// Zo veel seconden niet trappen zet de rit stil.
+    public var pauzeNa: Int { didSet { pauzeNa = Self.binnen(Self.pauzeNaBereik, pauzeNa) } }
+    /// Het doel in een pauze en na de rit.
+    public var rustwatt: Int { didSet { rustwatt = Self.binnen(Self.rustwattBereik, rustwatt) } }
+    /// In zo veel seconden gaat het doel na een pauze terug naar het blok.
+    public var terugIn: Int { didSet { terugIn = Self.binnen(Self.terugInBereik, terugIn) } }
     /// Leeg: de rit loopt op een nagebootste trainer.
     public var trainer: GevondenTrainer?
 
     public init(
         ftp: Int = 195, schakelstap: Int = 5,
-        hoogsteDoel: Int = Vermogensgrenzen.standaard.hoogste, trainer: GevondenTrainer? = nil
+        hoogsteDoel: Int = Vermogensgrenzen.standaard.hoogste,
+        pauzeNa: Int = 3, rustwatt: Int = 50, terugIn: Int = 10, trainer: GevondenTrainer? = nil
     ) {
         self.ftp = Self.binnen(Self.ftpBereik, ftp)
         self.schakelstap = Self.binnen(Self.schakelstapBereik, schakelstap)
         self.hoogsteDoel = Self.binnen(Self.hoogsteDoelBereik, hoogsteDoel)
+        self.pauzeNa = Self.binnen(Self.pauzeNaBereik, pauzeNa)
+        self.rustwatt = Self.binnen(Self.rustwattBereik, rustwatt)
+        self.terugIn = Self.binnen(Self.terugInBereik, terugIn)
         self.trainer = trainer
     }
 
@@ -36,6 +52,9 @@ public struct Instellingen: Codable, Equatable, Sendable {
             ftp: (try? bewaard.decode(Int.self, forKey: .ftp)) ?? begin.ftp,
             schakelstap: (try? bewaard.decode(Int.self, forKey: .schakelstap)) ?? begin.schakelstap,
             hoogsteDoel: (try? bewaard.decode(Int.self, forKey: .hoogsteDoel)) ?? begin.hoogsteDoel,
+            pauzeNa: (try? bewaard.decode(Int.self, forKey: .pauzeNa)) ?? begin.pauzeNa,
+            rustwatt: (try? bewaard.decode(Int.self, forKey: .rustwatt)) ?? begin.rustwatt,
+            terugIn: (try? bewaard.decode(Int.self, forKey: .terugIn)) ?? begin.terugIn,
             trainer: try? bewaard.decode(GevondenTrainer.self, forKey: .trainer))
     }
 

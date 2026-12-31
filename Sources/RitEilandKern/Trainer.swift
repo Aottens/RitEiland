@@ -44,6 +44,8 @@ public enum Trainerfout: Error, Equatable, Sendable {
 
 /// Wat de app van een trainer nodig heeft. De kern weet niet of er Bluetooth
 /// achter zit of een nagebootste trainer.
+///
+/// Valt de trainer weg na `verbind`, dan verbindt hij zelf opnieuw.
 public protocol Trainer: Actor {
     var isVerbonden: Bool { get async }
     /// Verandert zodra de trainer het laatste doel kwijt kan zijn, dus bij elke
@@ -51,5 +53,8 @@ public protocol Trainer: Actor {
     var sessie: Int { get async }
     func verbind() async throws(Trainerfout)
     func stelDoelIn(_ doel: Doelvermogen) async throws(Trainerfout)
+    /// Voor het rustdoel van een rit die stopt terwijl de trainer weg is. Een
+    /// later doel vervangt dit.
+    func stelDoelInZodraVerbonden(_ doel: Doelvermogen) async
     func meet() async throws(Trainerfout) -> Meting
 }

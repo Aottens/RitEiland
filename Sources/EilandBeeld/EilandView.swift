@@ -33,17 +33,17 @@ public struct EilandView: View {
     let waardes: EilandWaardes
     let uitsparing: Uitsparing
     let isOpen: Bool
-    let isPauze: Bool
+    let pauze: Pauzereden?
     let acties: EilandActies
 
     public init(
         waardes: EilandWaardes, uitsparing: Uitsparing,
-        isOpen: Bool = false, isPauze: Bool = false, acties: EilandActies = .geen
+        isOpen: Bool = false, pauze: Pauzereden? = nil, acties: EilandActies = .geen
     ) {
         self.waardes = waardes
         self.uitsparing = uitsparing
         self.isOpen = isOpen
-        self.isPauze = isPauze
+        self.pauze = pauze
         self.acties = acties
     }
 
@@ -73,6 +73,15 @@ public struct EilandView: View {
         .environment(\.colorScheme, .dark)
     }
 
+    private var redentekst: String? {
+        switch pauze {
+        case nil: nil
+        case .zelf: "pauze"
+        case .nietGetrapt: "niet getrapt"
+        case .trainerWeg: "trainer weg"
+        }
+    }
+
     private var balk: some View {
         // Bij een lage uitsparing krimpt de tekst mee, zodat alles erin past.
         let schaal = min(1, uitsparing.hoogte / Uitsparing.nep.hoogte)
@@ -83,8 +92,8 @@ public struct EilandView: View {
                     extra: waardes.verschilTekst, naamValtOp: waardes.volgendTekst != nil,
                     schaal: schaal)
                 Waarde(
-                    naam: isPauze ? "pauze" : "gemeten", tekst: waardes.gemetenTekst,
-                    naamValtOp: isPauze, schaal: schaal)
+                    naam: redentekst ?? "gemeten", tekst: waardes.gemetenTekst,
+                    naamValtOp: pauze != nil, schaal: schaal)
             }
             .frame(width: Self.breedtePerKant)
 
@@ -121,7 +130,8 @@ public struct EilandView: View {
                 .disabled(waardes.verschil == 0)
                 .accessibilityLabel("Verschil terug naar 0 W")
             Button(
-                isPauze ? "Verder" : "Pauze", systemImage: isPauze ? "play.fill" : "pause.fill",
+                pauze == .zelf ? "Verder" : "Pauze",
+                systemImage: pauze == .zelf ? "play.fill" : "pause.fill",
                 action: acties.pauzeOfVerder)
             Button("Stop", systemImage: "stop.fill", action: acties.stop)
         }

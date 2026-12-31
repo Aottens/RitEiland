@@ -7,7 +7,8 @@ import RitEilandKern
 @Observable
 public final class Eilandstand {
     public var waardes: EilandWaardes
-    public var isPauze = false
+    /// Waarom de rit stilstaat. Leeg als hij loopt.
+    public var pauze: Pauzereden?
     /// Opengeklapt, met de knoppen zichtbaar.
     public internal(set) var isOpen = false
     public internal(set) var uitsparing = Uitsparing.nep

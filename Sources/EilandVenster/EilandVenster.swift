@@ -124,7 +124,7 @@ private struct EilandInhoud: View {
     var body: some View {
         EilandView(
             waardes: stand.waardes, uitsparing: stand.uitsparing,
-            isOpen: stand.isOpen, isPauze: stand.isPauze, acties: acties)
+            isOpen: stand.isOpen, pauze: stand.pauze, acties: acties)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }

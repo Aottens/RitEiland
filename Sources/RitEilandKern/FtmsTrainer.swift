@@ -49,6 +49,12 @@ public actor FtmsTrainer: Trainer {
     private var rij: [CheckedContinuation<Void, Never>] = []
     private var laatsteNummer = 0
 
+    /// Het rustdoel van een rit die stopte terwijl de trainer weg was.
+    private var openstaand: Doelvermogen?
+    /// Zo veel pogingen om dat te sturen zijn er nu bezig.
+    private var leveringen = 0
+    private var wachtOpLevering: [CheckedContinuation<Void, Never>] = []
+
     private typealias Antwoord = Result<Trainerantwoord.Uitkomst, Trainerfout>
 
     /// Een opdracht is pas klaar als hij ontvangen is én er een antwoord is. Anders
@@ -135,6 +141,7 @@ public actor FtmsTrainer: Trainer {
 
     public func verbreek() {
         wilVerbonden = false
+        vergeetOpenstaand()
         radio.verbreek()
         raakKwijt()
         meldWachtenden(.failure(.nietVerbonden))
@@ -193,6 +200,7 @@ public actor FtmsTrainer: Trainer {
             sessie += 1
             zet(.verbonden)
             meldWachtenden(.success(()))
+            if openstaand != nil { lever() }
         case .mislukt(let fout):
             guard !isVerbonden else { return }
             meldWachtenden(.failure(fout))
@@ -267,6 +275,49 @@ public actor FtmsTrainer: Trainer {
         // Een trainer kan maar één opdracht tegelijk aan (FTMS 4.16.3).
         await wachtOpBeurt()
         defer { geefBeurtDoor() }
+        // Een nieuwe rit gaat voor.
+        vergeetOpenstaand()
+        try await stuurDoel(doel)
+    }
+
+    /// Stuurt het doel meteen als dat kan, en anders na het verbinden. Lukt het
+    /// niet, dan gaat het bij de volgende verbinding nog een keer.
+    public func stelDoelInZodraVerbonden(_ doel: Doelvermogen) {
+        openstaand = doel
+        if isVerbonden { lever() }
+    }
+
+    /// Wacht tot dat doel er is, ook als de trainer nog terug moet komen.
+    /// Weigert hij het terwijl hij verbonden is, dan heeft wachten geen zin.
+    public func wachtOpOpenstaandDoel() async {
+        guard openstaand != nil, wilVerbonden, !isVerbonden || leveringen > 0 else { return }
+        await withCheckedContinuation { wachtOpLevering.append($0) }
+    }
+
+    private func lever() {
+        leveringen += 1
+        Task {
+            await wachtOpBeurt()
+            // Intussen kan een nieuwe rit een ander doel hebben gestuurd.
+            if let doel = openstaand, (try? await stuurDoel(doel)) != nil { openstaand = nil }
+            geefBeurtDoor()
+            leveringen -= 1
+            if openstaand == nil || isVerbonden { laatWachtendenGaan() }
+        }
+    }
+
+    private func vergeetOpenstaand() {
+        openstaand = nil
+        laatWachtendenGaan()
+    }
+
+    private func laatWachtendenGaan() {
+        let alle = wachtOpLevering
+        wachtOpLevering = []
+        for klaar in alle { klaar.resume() }
+    }
+
+    private func stuurDoel(_ doel: Doelvermogen) async throws(Trainerfout) {
         if !heeftBesturing {
             try await stuur(.vraagBesturing)
             heeftBesturing = true

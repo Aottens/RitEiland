@@ -15,6 +15,9 @@ private actor Meeluisteraar: Trainer {
         try await trainer.stelDoelIn(doel)
         doelen.append(doel.watt)
     }
+    func stelDoelInZodraVerbonden(_ doel: Doelvermogen) async {
+        await trainer.stelDoelInZodraVerbonden(doel)
+    }
     func meet() async throws(Trainerfout) -> Meting { try await trainer.meet() }
 }
 
@@ -28,6 +31,7 @@ private actor Weigeraar: Trainer {
         gevraagd.append(doel.watt)
         throw .geweigerd
     }
+    func stelDoelInZodraVerbonden(_ doel: Doelvermogen) {}
     func meet() -> Meting { Meting(vermogen: 70, cadans: 80) }
 }
 
@@ -108,7 +112,9 @@ private actor Beelden {
 
         taak.cancel()
         try await taak.value
-        #expect(await luisteraar.doelen == [100, 105, 50, 105, 50])
+        // Na de pauze gaat het doel geleidelijk terug.
+        #expect(await luisteraar.doelen.starts(with: [100, 105, 50]))
+        #expect(await luisteraar.doelen.suffix(2) == [105, 50])
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -122,12 +128,15 @@ private actor Beelden {
         let weg = try await wacht(beelden) { $0.waardes.gemeten == nil }
         #expect(weg.waardes.gemetenTekst == "–")
 
+        #expect(weg.pauze == .trainerWeg)
+
         await trainer.komTerug()
         try await trainer.verbind()
         _ = try await wacht(beelden) { $0.waardes.gemeten == 100 }
         taak.cancel()
         try await taak.value
-        #expect(await luisteraar.doelen == [100, 100, 50])
+        #expect(await luisteraar.doelen.starts(with: [100, 50]))
+        #expect(await luisteraar.doelen.suffix(2) == [100, 50])
     }
 
     /// Weg en terug tussen twee metingen: geen enkele meting mislukt, en toch
@@ -183,7 +192,8 @@ private actor Beelden {
         _ = try await wacht(beelden) { !$0.isPauze && $0.waardes.gemeten == 100 }
         taak.cancel()
         try await taak.value
-        #expect(await luisteraar.doelen == [50, 100, 50])
+        #expect(await luisteraar.doelen.first == 50)
+        #expect(await luisteraar.doelen.suffix(2) == [100, 50])
     }
 
     @Test func gestoptVoorHetBeginLaatDeTrainerMetRust() async throws {

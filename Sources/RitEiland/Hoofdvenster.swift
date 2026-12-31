@@ -210,14 +210,14 @@ private struct Ritpaneel: View {
                 training: training, ftp: rijder.ftp,
                 verstreken: training.duur - (stand?.resterendInRit ?? training.duur))
             if wacht {
-                Text(rijder.isPauze ? "De rit begint in pauze." : "De rit begint zo.")
+                Text(rijder.isZelfGepauzeerd ? "De rit begint in pauze." : "De rit begint zo.")
                     .foregroundStyle(.secondary)
             } else {
-                Text("De waardes staan in het eiland, bovenaan je scherm.")
-                    .foregroundStyle(.secondary)
+                uitleg(rijder.beeld?.pauze)
             }
             if !isKlaar { Schakelregels(bezet: rijder.bezetteToetsen) }
-            if let fout = rijder.beeld?.trainerfout {
+            // Is hij weg, dan staat dat er al.
+            if let fout = rijder.beeld?.trainerfout, rijder.beeld?.pauze != .trainerWeg {
                 Label(fout.uitleg, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
             }
@@ -227,7 +227,7 @@ private struct Ritpaneel: View {
             Spacer()
             HStack {
                 Spacer()
-                let isPauze = rijder.isPauze
+                let isPauze = rijder.isZelfGepauzeerd
                 Button(
                     isPauze ? "Verder" : "Pauze",
                     systemImage: isPauze ? "play.fill" : "pause.fill",
@@ -239,6 +239,23 @@ private struct Ritpaneel: View {
             TrainerRegel(apparatuur: rijder.apparatuur)
         }
         .padding(24)
+    }
+
+    @ViewBuilder private func uitleg(_ pauze: Pauzereden?) -> some View {
+        switch pauze {
+        case nil:
+            Text("De waardes staan in het eiland, bovenaan je scherm.")
+                .foregroundStyle(.secondary)
+        case .zelf:
+            Label("Pauze. Klik op Verder om door te gaan.", systemImage: "pause.fill")
+        case .nietGetrapt:
+            Label("Je trapt niet. De rit gaat verder zodra je trapt.", systemImage: "pause.fill")
+        case .trainerWeg:
+            Label(
+                "De trainer is weg. De rit staat stil en RitEiland verbindt vanzelf opnieuw.",
+                systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.red)
+        }
     }
 
     private func minuten(_ stand: Ritstand?) -> String {
@@ -332,7 +349,7 @@ private struct Uitslagregels: View {
 
     private func tekst(_ blok: Trainertest.Uitslag) -> String {
         guard let gemiddeld = blok.gemiddeld else {
-            return "\(blok.doel) W: geen uitslag. Er waren te weinig metingen, of er is geschakeld."
+            return "\(blok.doel) W: geen uitslag. Er waren te weinig metingen, of er is geschakeld of gepauzeerd."
         }
         let getal = gemiddeld.formatted(.number.precision(.fractionLength(1)))
         return "\(blok.doel) W: gemiddeld \(getal) W. \(blok.isGoed ? "Goed" : "Niet goed")."

@@ -34,6 +34,7 @@ public final class Proefradio: Trainerradio {
         var vermogen = 0.0
         var bijgewerktTot = Duration.zero
         var keren = 0
+        var trapt = true
     }
 
     public let berichten: AsyncStream<Radiobericht>
@@ -41,16 +42,23 @@ public final class Proefradio: Trainerradio {
     private let stand = Mutex(Stand())
     private let functies: Data
     private let afwijking: Double
+    private let geeftCadans: Bool
 
     /// Kan cadans, vermogen meten en een doel volgen.
     public static let kickr = Data([0x02, 0x40, 0, 0, 0x08, 0, 0, 0])
     /// Kan alleen meten.
     public static let alleenMeten = Data([0x02, 0x40, 0, 0, 0, 0, 0, 0])
 
-    /// - Parameter afwijking: zo veel watt zit het vermogen naast het doel.
-    public init(functies: Data = Proefradio.kickr, afwijking: Double = 0) {
+    /// - Parameters:
+    ///   - afwijking: zo veel watt zit het vermogen naast het doel.
+    ///   - geeftCadans: zonder cadans staat er in elk bericht 0 omwentelingen.
+    public init(
+        functies: Data = Proefradio.kickr, afwijking: Double = 0,
+        geeftCadans: Bool = true
+    ) {
         self.functies = functies
         self.afwijking = afwijking
+        self.geeftCadans = geeftCadans
         (berichten, meld) = AsyncStream.makeStream()
     }
 
@@ -148,6 +156,9 @@ public final class Proefradio: Trainerradio {
     /// Aansluiten mislukt steeds met deze fout.
     public func geef(_ fout: Trainerfout?) { stand.withLock { $0.fout = fout } }
 
+    public func stopMetTrappen() { stand.withLock { $0.trapt = false } }
+    public func gaTrappen() { stand.withLock { $0.trapt = true } }
+
     public func valWeg() {
         stand.withLock { stand in
             stand.bereikbaar = false
@@ -170,14 +181,16 @@ public final class Proefradio: Trainerradio {
         }
     }
 
-    /// Een bericht met snelheid, cadans 88 en het vermogen op dit moment.
+    /// Een bericht met snelheid, cadans 88 of 0 en het vermogen op dit moment.
     public func fietsdata(op nu: Duration) -> Data {
         stand.withLock { stand in
-            let naar = stand.doel == 0 ? 0 : Double(stand.doel) + afwijking
+            let naar = stand.doel == 0 || !stand.trapt ? 0 : Double(stand.doel) + afwijking
             stand.vermogen += (naar - stand.vermogen) * (1 - exp(-((nu - stand.bijgewerktTot) / .seconds(2))))
+            // Zonder trappen is het vermogen meteen weg.
+            if !stand.trapt { stand.vermogen = 0 }
             stand.bijgewerktTot = nu
             let watt = Int(stand.vermogen.rounded())
-            return Data([0x44, 0x00, 0xB8, 0x0B, 176, 0, UInt8(watt & 0xFF), UInt8(watt >> 8)])
+            return Data([0x44, 0x00, 0xB8, 0x0B, stand.trapt && geeftCadans ? 176 : 0, 0, UInt8(watt & 0xFF), UInt8(watt >> 8)])
         }
     }
 

@@ -14,6 +14,8 @@ public actor NagebootsteTrainer: Trainer {
     /// Het laatst ontvangen doel. Na wegvallen leeg: de app moet het opnieuw sturen.
     public private(set) var doel: Doelvermogen?
 
+    /// Het doel dat hij krijgt zodra hij weer verbonden is.
+    private var openstaand: Doelvermogen?
     private var trapt = true
     private var isBereikbaar = true
     private var vermogen = 0.0
@@ -43,12 +45,19 @@ public actor NagebootsteTrainer: Trainer {
         guard !isVerbonden else { return }
         isVerbonden = true
         sessie += 1
+        if let openstaand { try stelDoelIn(openstaand) }
     }
 
     public func stelDoelIn(_ doel: Doelvermogen) throws(Trainerfout) {
         volgKlok()
         guard isVerbonden else { throw .nietVerbonden }
         self.doel = doel
+        openstaand = nil
+    }
+
+    public func stelDoelInZodraVerbonden(_ doel: Doelvermogen) {
+        openstaand = doel
+        if isVerbonden { try? stelDoelIn(doel) }
     }
 
     public func meet() throws(Trainerfout) -> Meting {
@@ -78,7 +87,7 @@ public actor NagebootsteTrainer: Trainer {
         doel = nil
     }
 
-    /// De trainer is weer te vinden. De app moet nog wel zelf verbinden.
+    /// De trainer is weer te vinden. Een test moet nog wel `verbind` aanroepen.
     public func komTerug() {
         isBereikbaar = true
     }
