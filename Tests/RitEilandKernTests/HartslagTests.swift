@@ -81,9 +81,12 @@ private let kort: Hartslagmeter.Limieten = {
         await meter.houdVerbonden()
         // Steeds opnieuw: op een trage computer kan de eerste poging mislukken.
         try await wacht {
-            radio.meldHartslag(121)
-            return meter.hartslag == 121
+            radio.meldHartslag(120)
+            return meter.hartslag == 120
         }
+        // Berichten komen op volgorde: hierna is er geen meer onderweg.
+        radio.meldHartslag(121)
+        try await wacht { meter.hartslag == 121 }
         return meter
     }
 
