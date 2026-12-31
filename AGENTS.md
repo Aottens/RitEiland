@@ -15,7 +15,7 @@ Lees eerst [STATUS.md](STATUS.md) voor de stand en [docs/PITCH.md](docs/PITCH.md
 
 ## Opbouw
 
-- `Sources/RitEilandKern`: de regels van de app. Alleen Foundation, geen vensters en geen Bluetooth. Hier zitten ook het inlezen van .zwo, de zelfgemaakte trainingen (`Ontwerp`, `Ontwerpmap`), de trainingsklok (`Rit`), de versnelde klok, de nagebootste trainer, de FTMS-berichten (`Ftms`), de omgang met de trainer (`FtmsTrainer`), de hartslag (`Hartslagmeting`, `Hartslagmeter`), de knoppen op het stuur (`Shifterbericht`, `Shifter`) en het bewaren van een rit (`Ritopname`, `Ritverslag`, `Ritmap`, `Fit`).
+- `Sources/RitEilandKern`: de regels van de app. Alleen Foundation, geen vensters en geen Bluetooth. Hier zitten ook het inlezen van .zwo, de zelfgemaakte trainingen (`Ontwerp`, `Ontwerpmap`), de trainingsklok (`Rit`), de versnelde klok, de nagebootste trainer, de FTMS-berichten (`Ftms`), de omgang met de trainer (`FtmsTrainer`), de hartslag (`Hartslagmeting`, `Hartslagmeter`), de knoppen op het stuur (`Shifterbericht`, `Shifter`, `Drukfilter`) en het bewaren van een rit (`Ritopname`, `Ritverslag`, `Ritmap`, `Fit`).
 - `Sources/EilandBeeld`: het uiterlijk van het eiland, zonder venster.
 - `Sources/EilandVenster`: het zwevende venster om het eiland heen. Pakt nooit de focus.
 - `Sources/TrainerBluetooth`: de enige plek met CoreBluetooth. Kent alleen bytes. Opent Bluetooth alleen vanuit de app zelf, nooit in tests.

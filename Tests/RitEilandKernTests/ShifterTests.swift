@@ -44,7 +44,9 @@ import Testing
         [0x37, 0x08, 0x00, 0x1A, 0x05, 0x01], [0x37, 0x08, 0x00, 0x25, 0x01], [0x37, 0x00, 0x00],
         [0x37, 0x0B, 0x00], [0x37, 0x08] + [UInt8](repeating: 0xFF, count: 12),
         [0x37, 0x1A, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x01],
-        [0x2A, 0x08, 0x00], [0x23, 0x08, 0x00],
+        [0x2A, 0x08, 0x00], [0x23], [0x23, 0x10, 0x00], [0x23, 0x08, 0xFF, 0xFF],
+        // Een Play zonder kant, met een onbekende kant, en zonder schakelknop.
+        [0x07, 0x38, 0x00], [0x07, 0x08, 0x02, 0x38, 0x00], [0x07, 0x08, 0x00, 0x20, 0x00],
         // Versleuteld: eerst een teller van 4 bytes.
         [0x15, 0, 0, 0, 0x47, 0x71, 0x65, 0xC7, 0x6C], [0x19, 0, 0, 0, 0x6B, 0x8A, 0x9B, 0x28, 0x50],
     ] as [[UInt8]])
@@ -59,8 +61,62 @@ import Testing
         #expect(Shifterantwoord(Data()) == .anders)
     }
 
-    @Test func alleenDeEersteClickWordtHerkend() {
+    /// Het eerste voorbeeld komt van een echte Play: knop A rechts, dus geen schakelknop.
+    @Test func eenPlayController() {
+        func play(_ kant: UInt8, _ schakelknop: UInt8, hendel: [UInt8] = [0x00]) -> Knopbericht? {
+            Knopbericht(Data(
+                [0x07, 0x08, kant, 0x10, 1, 0x18, 1, 0x20, 0, 0x28, 1, 0x30, 1, 0x38, schakelknop, 0x40]
+                    + hendel + [0x48, 0x00]))
+        }
+        #expect(play(0, 1) == .ingedrukt([]))
+        #expect(play(0, 0) == .ingedrukt([.zwaarder]))
+        #expect(play(1, 0) == .ingedrukt([.lichter]))
+        #expect(play(1, 1) == .ingedrukt([]))
+        // De hendel helemaal opzij is 2 bytes lang.
+        #expect(play(0, 0, hendel: [0xBE, 0x01]) == .ingedrukt([.zwaarder]))
+        #expect(play(1, 1, hendel: [0xC8, 0x01]) == .ingedrukt([]))
+    }
+
+    /// De knoppen zoals anderen ze van een echt apparaat met dit bericht opvingen.
+    @Test func beideKantenInEenBericht() {
+        func samen(_ tweede: UInt8, eerste: UInt8 = 0xFF) -> Knopbericht? {
+            lees(0x23, 0x08, eerste, tweede, 0xFF, 0xFF, 0x0F, 0x1A, 0x04, 0x08, 0x00, 0x10, 0x00)
+        }
+        #expect(samen(0xFF) == .ingedrukt([]))
+        #expect(samen(0xDF) == .ingedrukt([.zwaarder]))
+        #expect(samen(0xFD) == .ingedrukt([.lichter]))
+        #expect(samen(0xDD) == .ingedrukt([.zwaarder, .lichter]))
+        // Bit 9 en bit 13: de tweede schakelplek van elke kant.
+        #expect(samen(0xFB) == .ingedrukt([.lichter]))
+        #expect(samen(0xBF) == .ingedrukt([.zwaarder]))
+        // A, omhoog en Z schakelen niet.
+        #expect(samen(0xFF, eerste: 0xEF) == .ingedrukt([]))
+        #expect(samen(0xFF, eerste: 0xFD) == .ingedrukt([]))
+        #expect(samen(0xFE) == .ingedrukt([]))
+    }
+
+    @Test func dezelfdeDrukVanTweeApparatenTeltEenKeer() {
+        let (links, rechts) = (UUID(), UUID())
+        var filter = Drukfilter()
+        func telt(_ stap: Schakelstap, _ van: UUID, _ ms: Int) -> Bool {
+            filter.telt(stap, van: van, op: .milliseconds(ms))
+        }
+        #expect(telt(.zwaarder, links, 0))
+        #expect(!telt(.zwaarder, rechts, 90))
+        // Snel tikken op hetzelfde apparaat telt gewoon, wie er ook eerst is.
+        #expect(!telt(.zwaarder, rechts, 200))
+        #expect(telt(.zwaarder, links, 210))
+        // De andere kant op is een andere druk.
+        #expect(telt(.lichter, rechts, 220))
+        #expect(telt(.zwaarder, links, 230))
+        #expect(telt(.zwaarder, rechts, 480))
+    }
+
+    @Test func bekendeShiftersWordenHerkend() {
         #expect(Zwiftprotocol.naam(fabrikant: Data([0x4A, 0x09, 9, 0x12, 0x34])) == "Zwift Click")
+        #expect(Zwiftprotocol.naam(fabrikant: Data([0x4A, 0x09, 2, 0x12, 0x34])) == "Zwift Play rechts")
+        #expect(Zwiftprotocol.naam(fabrikant: Data([0x4A, 0x09, 3, 0x12, 0x34])) == "Zwift Play links")
+        #expect(Zwiftprotocol.naam(fabrikant: Data([0x4A, 0x09, 14, 0x12, 0x34])) == "Zwift Play")
         // Click v2 rechts en links, en een trainer van Zwift.
         for soort in [UInt8(10), 11, 1] {
             #expect(Zwiftprotocol.naam(fabrikant: Data([0x4A, 0x09, soort, 0x12, 0x34])) == nil)
@@ -126,8 +182,9 @@ private let kort: Shifter.Limieten = {
         try await wacht { oor.stappen == [.zwaarder, .zwaarder, .lichter] }
     }
 
-    @Test func vasthoudenIsEenStap() async throws {
-        let radio = Proefshifter()
+    @Test(arguments: [Proefshifter.Soort.click, .playSamen])
+    func vasthoudenIsEenStap(soort: Proefshifter.Soort) async throws {
+        let radio = Proefshifter(soort)
         let oor = try await verbonden(radio)
         radio.zet(plus: true)
         for _ in 0..<50 {

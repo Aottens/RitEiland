@@ -6,6 +6,8 @@ import Testing
 @testable import RitEiland
 
 private let click = GevondenApparaat(id: UUID(), naam: "Zwift Click")
+private let rechts = GevondenApparaat(id: UUID(), naam: "Zwift Play rechts")
+private let links = GevondenApparaat(id: UUID(), naam: "Zwift Play links")
 
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1))) struct ShifterTests {
@@ -114,6 +116,86 @@ private let click = GevondenApparaat(id: UUID(), naam: "Zwift Click")
         try await Task.sleep(for: .milliseconds(300))
         rijder.start(lang)
         try await wachtTot { rijder.beeld != nil }
+        #expect(rijder.beeld?.waardes.verschil == 0)
+        rijder.stop()
+    }
+
+    /// De Click en beide Play-controllers tegelijk, waarvan er één wegvalt.
+    @Test func linksEnRechtsSchakelenLosVanElkaar() async throws {
+        let radios = [
+            click.id: Proefshifter(), rechts.id: Proefshifter(.playRechts), links.id: Proefshifter(.playLinks),
+        ]
+        let opslag = proefopslag()
+        let apparatuur = proefapparatuur(
+            opslag: opslag, shifterzoeker: Proefzoeker(berichten: [.gevonden(rechts), .gevonden(links)]),
+            shifterradios: radios)
+        apparatuur.shifters.zoek()
+        try await wachtTot { apparatuur.shifters.gevonden == [rechts, links] }
+        for shifter in [click, rechts, links] {
+            // Kiezen stopt het zoeken niet: de andere kant moet er ook nog bij.
+            #expect(apparatuur.shifters.zoekt)
+            apparatuur.kiesShifter(shifter)
+        }
+        #expect(opslag.lees().shifters == [click, rechts, links])
+        func alles() -> Bool {
+            apparatuur.shiftertoestanden.values.allSatisfy { $0 == .verbonden }
+                && radios.values.allSatisfy(\.isGegroet)
+        }
+        try await wachtTot(alles)
+        let rijder = rijder(apparatuur)
+        rijder.start(lang)
+        try await wachtTot { rijder.beeld?.waardes.doel == 100 }
+
+        radios[rechts.id]?.zet(plus: true)
+        for _ in 0..<20 { radios[rechts.id]?.herhaal() }
+        radios[rechts.id]?.zet(plus: false)
+        radios[rechts.id]?.druk(.zwaarder)
+        try await wachtTot { rijder.beeld?.waardes.verschil == 10 }
+        radios[links.id]?.druk(.lichter)
+        try await wachtTot { rijder.beeld?.waardes.verschil == 5 }
+
+        radios[rechts.id]?.valWeg()
+        try await wachtTot { apparatuur.shiftertoestanden[rechts.id] != .verbonden }
+        radios[links.id]?.druk(.lichter)
+        try await wachtTot { rijder.beeld?.waardes.verschil == 0 }
+        #expect(rijder.beeld?.pauze == nil)
+        radios[rechts.id]?.komTerug()
+        try await wachtTot(alles)
+        radios[rechts.id]?.druk(.zwaarder)
+        try await wachtTot { rijder.beeld?.waardes.verschil == 5 }
+        try teken(
+            Hoofdvenster(rijder: rijder, ontwerpen: geenOntwerpen()),
+            maat: NSSize(width: 760, height: 480), als: "hoofdvenster-shifters")
+        rijder.stop()
+        try teken(
+            Instellingenvenster(rijder: rijder), maat: NSSize(width: 500, height: 1000),
+            als: "instellingen-shifters")
+        apparatuur.vergeetShifter(rechts)
+        #expect(opslag.lees().shifters == [click, links])
+    }
+
+    /// Firmware 2 geeft beide kanten door over één verbinding, misschien zelfs
+    /// over twee tegelijk.
+    @Test func eenDrukDieOverTweeVerbindingenKomtIsEenStap() async throws {
+        let opslag = proefopslag()
+        opslag.bewaar(Instellingen(shifters: [rechts, links]))
+        let radios = [rechts.id: Proefshifter(.playSamen), links.id: Proefshifter(.playSamen)]
+        let apparatuur = proefapparatuur(opslag: opslag, shifterradios: radios)
+        let rijder = rijder(apparatuur)
+        apparatuur.begin()
+        try await wachtTot {
+            apparatuur.shiftertoestanden.values.allSatisfy { $0 == .verbonden }
+                && radios.values.allSatisfy(\.isGegroet)
+        }
+        rijder.start(lang)
+        try await wachtTot { rijder.beeld?.waardes.doel == 100 }
+        for radio in radios.values { radio.druk(.zwaarder) }
+        try await wachtTot { rijder.beeld?.waardes.verschil == 5 }
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(rijder.beeld?.waardes.verschil == 5)
+        for radio in radios.values { radio.druk(.lichter) }
+        try await wachtTot { rijder.beeld?.waardes.verschil == 0 }
+        try await Task.sleep(for: .milliseconds(400))
         #expect(rijder.beeld?.waardes.verschil == 0)
         rijder.stop()
     }
