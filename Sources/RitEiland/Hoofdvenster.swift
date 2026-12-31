@@ -1,4 +1,5 @@
 import RitEilandKern
+import Sneltoetsen
 import SwiftUI
 
 /// De lijst met trainingen. Kies er een en klik op Start.
@@ -215,6 +216,7 @@ private struct Ritpaneel: View {
                 Text("De waardes staan in het eiland, bovenaan je scherm.")
                     .foregroundStyle(.secondary)
             }
+            if !isKlaar { Schakelregels(bezet: rijder.bezetteToetsen) }
             if let fout = rijder.beeld?.trainerfout {
                 Label(fout.uitleg, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
@@ -242,6 +244,37 @@ private struct Ritpaneel: View {
     private func minuten(_ stand: Ritstand?) -> String {
         let over = stand?.resterendInRit ?? training.duur
         return "\(Int((over / .seconds(60)).rounded(.up))) min"
+    }
+}
+
+/// Welke toetsen er tijdens de rit schakelen, en welke niet lukken.
+private struct Schakelregels: View {
+    let bezet: Set<Sneltoets>
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Schakelen").font(.headline)
+            regel("Zwaarder", .zwaarder)
+            regel("Lichter", .lichter)
+            Text(
+                bezet.isEmpty
+                    ? "Werkt ook als een andere app vooraan staat. Herstel in het eiland zet het verschil op 0 W."
+                    : "In gebruik bij macOS of een andere app. Schakel met de knoppen in het eiland.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private func regel(_ naam: String, _ toets: Sneltoets) -> some View {
+        if bezet.contains(toets) {
+            Label(
+                "\(naam): \(toets.naam) is al bezet",
+                systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.red)
+        } else {
+            Text("\(naam): \(toets.naam)")
+        }
     }
 }
 

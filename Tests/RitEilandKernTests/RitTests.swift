@@ -69,6 +69,21 @@ import Testing
         #expect(rit.verschil == 10)
     }
 
+    @Test func terugzettenGeeftWeerHetDoelVanDeTraining() {
+        var rit = rit()
+        rit.start(op: na(0))
+        rit.zwaarder()
+        rit.zwaarder()
+        #expect(rit.stand(op: na(0)).doel.watt == 90)
+        rit.zetVerschilTerug()
+        #expect(rit.verschil == 0)
+        #expect(rit.stand(op: na(0)).doel.watt == 80)
+        #expect(rit.stand(op: na(60)).doel.watt == 120)
+        // Een volgende keer schakelen telt weer vanaf 0.
+        rit.lichter()
+        #expect(rit.verschil == -5)
+    }
+
     @Test func schakelenGeldtOokVoorHetVolgendeDoelEnBlijftBinnenDeGrenzen() {
         var rit = rit(grenzen: Vermogensgrenzen(laagste: 40, hoogste: 150))
         rit.start(op: na(0))

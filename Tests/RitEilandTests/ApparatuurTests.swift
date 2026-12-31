@@ -112,7 +112,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         let opslag = proefopslag()
         opslag.bewaar(Instellingen(ftp: 390, schakelstap: 10, hoogsteDoel: 205, trainer: kickr))
         let radio = Proefradio()
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio))
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), toetsenbord: Proeftoetsenbord())
         rijder.apparatuur.begin()
         rijder.start(lang)
         // De training vraagt 200 W bij deze FTP, en meer dan 205 W mag niet.
@@ -133,7 +133,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         var limieten = FtmsTrainer.Limieten()
         limieten.aansluiten = .milliseconds(100)
         let rijder = Rijder(
-            map: leeg, apparatuur: proefapparatuur(opslag: opslag, limieten: limieten, radio: radio))
+            map: leeg, apparatuur: proefapparatuur(opslag: opslag, limieten: limieten, radio: radio), toetsenbord: Proeftoetsenbord())
         rijder.apparatuur.begin()
         rijder.start(lang)
         try await wachtTot { !rijder.isBezig }
@@ -146,7 +146,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         opslag.bewaar(Instellingen(trainer: kickr))
         let radio = Proefradio()
         radio.valWeg()
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio))
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), toetsenbord: Proeftoetsenbord())
         rijder.apparatuur.begin()
         rijder.start(lang)
         #expect(!rijder.isPauze)
@@ -168,7 +168,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         let opslag = proefopslag()
         opslag.bewaar(Instellingen(trainer: kickr))
         let radio = Proefradio()
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio))
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), toetsenbord: Proeftoetsenbord())
         rijder.apparatuur.begin()
         rijder.start(lang)
         try await wachtTot { radio.doelen == [100] }
@@ -187,7 +187,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         let opslag = proefopslag()
         opslag.bewaar(Instellingen(trainer: kickr))
         let radio = Proefradio()
-        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio))
+        let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), toetsenbord: Proeftoetsenbord())
         rijder.apparatuur.begin()
         rijder.start(lang)
         try await wachtTot { radio.doelen == [100] }
@@ -201,15 +201,15 @@ func wachtTot(_ klopt: () -> Bool) async throws {
     // MARK: Uiterlijk
 
     @Test func afbeeldingenVanDeVensters() async throws {
-        let maat = NSSize(width: 500, height: 430)
+        let maat = NSSize(width: 500, height: 480)
         let zonder = proefapparatuur()
         try teken(
-            Instellingenvenster(rijder: Rijder(map: leeg, apparatuur: zonder)), maat: maat,
+            Instellingenvenster(rijder: Rijder(map: leeg, apparatuur: zonder, toetsenbord: Proeftoetsenbord())), maat: maat,
             als: "instellingen-geen-trainer")
 
         let ander = GevondenTrainer(id: UUID(), naam: "KICKR CORE 5678")
         let met = proefapparatuur(zoeker: Proefzoeker(berichten: [.gevonden(kickr), .gevonden(ander)]))
-        let rijder = Rijder(map: leeg, apparatuur: met)
+        let rijder = Rijder(map: leeg, apparatuur: met, toetsenbord: Proeftoetsenbord())
         met.kies(kickr)
         met.zoek()
         try await wachtTot { met.toestand == .verbonden && met.gevonden.count == 2 }

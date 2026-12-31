@@ -9,6 +9,7 @@ import Testing
 @Suite(.serialized) struct EilandVensterTests {
     private final class Teller {
         var zwaarder = 0
+        var naarNul = 0
         var overig = 0
     }
 
@@ -20,6 +21,7 @@ import Testing
             stand: stand,
             acties: EilandActies(
                 lichter: { teller.overig += 1 }, zwaarder: { teller.zwaarder += 1 },
+                naarNul: { teller.naarNul += 1 },
                 pauzeOfVerder: { teller.overig += 1 }, stop: { teller.overig += 1 }))
         return (venster, stand, teller)
     }
@@ -111,13 +113,34 @@ import Testing
         venster.muis(isErop: true)
         try await Task.sleep(for: .milliseconds(200))
 
-        // De tweede van vier even brede knoppen, in de onderste strook.
+        // De tweede van vijf even brede knoppen, in de onderste strook.
         let maat = venster.paneel.frame.size
-        try klik(venster.paneel, op: NSPoint(x: maat.width * 0.37, y: 22))
+        try klik(venster.paneel, op: NSPoint(x: maat.width * 0.3, y: 22))
         try await Task.sleep(for: .milliseconds(200))
 
         #expect(teller.zwaarder == 1)
         #expect(teller.overig == 0)
+        #expect(teller.naarNul == 0)
         #expect(!venster.paneel.isKeyWindow)
+    }
+
+    @Test func naarNulWerktAlleenAlsErIsGeschakeld() async throws {
+        let (venster, stand, teller) = maak()
+        venster.toon()
+        defer { venster.verberg() }
+        venster.muis(isErop: true)
+        try await Task.sleep(for: .milliseconds(200))
+        // De middelste knop. Het voorbeeld staat op +10 W.
+        let plek = NSPoint(x: venster.paneel.frame.width / 2, y: 22)
+        try klik(venster.paneel, op: plek)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(teller.naarNul == 1)
+
+        stand.waardes.verschil = 0
+        try await Task.sleep(for: .milliseconds(200))
+        try klik(venster.paneel, op: plek)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(teller.naarNul == 1)
+        #expect(teller.zwaarder + teller.overig == 0)
     }
 }

@@ -13,10 +13,14 @@ let package = Package(
         .target(name: "EilandVenster", dependencies: ["RitEilandKern", "EilandBeeld"]),
         // De verbinding met de trainer. Alleen hier staat CoreBluetooth.
         .target(name: "TrainerBluetooth", dependencies: ["RitEilandKern"]),
+        // Systeembrede sneltoetsen. Alleen hier staat Carbon.
+        .target(name: "Sneltoetsen"),
         // De app zelf.
         .executableTarget(
             name: "RitEiland",
-            dependencies: ["RitEilandKern", "EilandBeeld", "EilandVenster", "TrainerBluetooth"]),
+            dependencies: [
+                "RitEilandKern", "EilandBeeld", "EilandVenster", "TrainerBluetooth", "Sneltoetsen",
+            ]),
         // Slaat het eiland op als PNG.
         .executableTarget(name: "eiland-png", dependencies: ["RitEilandKern", "EilandBeeld"]),
         // Een nagebootste trainer die FTMS spreekt, voor de tests.
@@ -25,7 +29,9 @@ let package = Package(
             name: "RitEilandTests",
             dependencies: [
                 "RitEiland", "RitEilandKern", "EilandBeeld", "EilandVenster", "Proefradio",
+                "Sneltoetsen",
             ]),
+        .testTarget(name: "SneltoetsenTests", dependencies: ["Sneltoetsen"]),
         .testTarget(name: "RitEilandKernTests", dependencies: ["RitEilandKern", "Proefradio"]),
         .testTarget(
             name: "TrainerBluetoothTests", dependencies: ["TrainerBluetooth", "RitEilandKern"]),

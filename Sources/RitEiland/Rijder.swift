@@ -3,6 +3,7 @@ import EilandVenster
 import Foundation
 import Observation
 import RitEilandKern
+import Sneltoetsen
 
 /// Verbindt de vensters met een rit: starten, bedienen en stoppen.
 @MainActor
@@ -17,10 +18,13 @@ final class Rijder {
     private(set) var melding: String?
     /// Van de laatste trainertest die helemaal is gereden.
     private(set) var testuitslag: Testuitslag?
+    /// Sneltoetsen die deze rit niet werken, omdat ze al bezet zijn.
+    private(set) var bezetteToetsen: Set<Sneltoets> = []
 
     // Loopt niet door als de Mac slaapt. De rit staat dan dus stil.
     @ObservationIgnored private let klok = SuspendingClock()
     @ObservationIgnored private let maakTrainer: (@MainActor () -> any Trainer)?
+    @ObservationIgnored private let toetsenbord: any Toetsenbord
     @ObservationIgnored private let stand = Eilandstand(waardes: .voorbeeld)
     @ObservationIgnored private var speler: Ritspeler<SuspendingClock>?
     @ObservationIgnored private var taak: Task<Void, Never>?
@@ -35,6 +39,7 @@ final class Rijder {
     @ObservationIgnored private(set) lazy var acties = EilandActies(
         lichter: { [unowned self] in lichter() },
         zwaarder: { [unowned self] in zwaarder() },
+        naarNul: { [unowned self] in zetVerschilTerug() },
         pauzeOfVerder: { [unowned self] in pauzeOfVerder() },
         stop: { [unowned self] in stop() })
     @ObservationIgnored private(set) lazy var venster = EilandVenster(stand: stand, acties: acties)
@@ -44,11 +49,13 @@ final class Rijder {
     /// - Parameter maakTrainer: alleen voor tests. Standaard is het de gekozen
     ///   trainer, en zonder keuze een nagebootste.
     init(
-        map: Trainingenmap, apparatuur: Apparatuur, nabeeld: Duration = .seconds(10),
+        map: Trainingenmap, apparatuur: Apparatuur, toetsenbord: any Toetsenbord,
+        nabeeld: Duration = .seconds(10),
         maakTrainer: (@MainActor () -> any Trainer)? = nil
     ) {
         self.map = map
         self.apparatuur = apparatuur
+        self.toetsenbord = toetsenbord
         self.nabeeld = nabeeld
         self.maakTrainer = maakTrainer
         apparatuur.wachtOpRit = { [weak self] in await self?.taak?.value }
@@ -82,6 +89,10 @@ final class Rijder {
                 schakelstap: instellingen.schakelstap),
             trainer: maakTrainer?() ?? apparatuur.trainer ?? Self.nagebootst(), klok: klok)
         self.speler = speler
+        bezetteToetsen = toetsenbord.legVast([
+            .zwaarder: { [weak self] in self?.zwaarder() },
+            .lichter: { [weak self] in self?.lichter() },
+        ])
         // Anders remt macOS de app af zodra een video schermvullend speelt,
         // of gaat het scherm uit tijdens de rit.
         activiteit = ProcessInfo.processInfo.beginActivity(
@@ -111,6 +122,11 @@ final class Rijder {
         Task { await speler.zwaarder() }
     }
 
+    func zetVerschilTerug() {
+        guard let speler else { return }
+        Task { await speler.zetVerschilTerug() }
+    }
+
     func pauzeOfVerder() {
         guard let speler else { return }
         if beeld == nil { begintInPauze.toggle() }
@@ -136,6 +152,8 @@ final class Rijder {
         guard nummer == ritnummer, isBezig else { return }
         self.beeld = beeld
         testmeter?.verwerk(beeld)
+        // Het eiland blijft nog even staan, maar er valt niets meer te schakelen.
+        if beeld.stand.isKlaar { toetsenbord.geefVrij() }
         if beeld.stand.isKlaar, let testmeter {
             testuitslag = Testuitslag(
                 blokken: testmeter.uitslagen,
@@ -149,6 +167,8 @@ final class Rijder {
     private func rondAf(_ nummer: Int, melding: String?) {
         guard nummer == ritnummer, isBezig else { return }
         self.melding = melding
+        toetsenbord.geefVrij()
+        bezetteToetsen = []
         venster.verberg()
         training = nil
         beeld = nil
