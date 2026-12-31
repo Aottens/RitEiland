@@ -19,7 +19,7 @@ struct RitEilandApp: App {
 
 @MainActor
 final class Appregelaar: NSObject, NSApplicationDelegate {
-    /// De trainingen zitten in de app. `./install` zet ze erin.
+    /// De trainingen zitten in de app. `install` zet ze erin.
     let rijder: Rijder
     /// Zelfgemaakte trainingen. Die blijven staan bij een nieuwe versie van de app.
     let ontwerpen: Ontwerpenlijst

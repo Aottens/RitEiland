@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>RitEiland</title>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64"/>
+    <domains enable_localSystem="true"/>
+    <volume-check>
+        <allowed-os-versions><os-version min="27.0"/></allowed-os-versions>
+    </volume-check>
+    <choices-outline><line choice="app"/></choices-outline>
+    <choice id="app" title="RitEiland"><pkg-ref id="io.github.aottens.riteiland"/></choice>
+    <!-- Staat de app nog open, dan vraagt de installatie om hem te sluiten. -->
+    <pkg-ref id="io.github.aottens.riteiland">
+        <must-close><app id="io.github.aottens.riteiland"/></must-close>
+    </pkg-ref>
+    <pkg-ref id="io.github.aottens.riteiland">app.pkg</pkg-ref>
+</installer-gui-script>

@@ -157,7 +157,7 @@ struct Hoofdvenster: View {
         } else if rijder.map.trainingen.isEmpty, ontwerpen.bewaard.isEmpty {
             ContentUnavailableView(
                 "Geen trainingen gevonden", systemImage: "bicycle",
-                description: Text("Installeer de app met ./install. Dan komen ze mee."))
+                description: Text("Installeer de app opnieuw. Dan komen ze mee."))
         } else {
             VStack {
                 ContentUnavailableView(

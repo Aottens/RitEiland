@@ -33,3 +33,38 @@ jobs:
           xcodebuild -version | grep -qx 'Build version 27C47'
       - name: ./check
         run: ./check
+
+  release:
+    # Na een merge naar main: een .pkg om te downloaden. Nooit vanuit een pull request.
+    name: release
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Maak het pakket
+        run: ./install --pkg "$GITHUB_RUN_NUMBER"
+      - name: Zet het pakket in een release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versie="$(plutil -extract CFBundleShortVersionString raw App/Info.plist).$GITHUB_RUN_NUMBER"
+          export GH_REPO="$GITHUB_REPOSITORY"
+          if gh release view "v$versie" >/dev/null 2>&1; then
+            echo "v$versie bestaat al"
+            exit 0
+          fi
+          # Een oude run die opnieuw draait, mag niet de nieuwste versie worden.
+          nieuwste=false
+          kop=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$kop" = "$GITHUB_SHA" ]; then nieuwste=true; fi
+          gh release create "v$versie" uitvoer/RitEiland.pkg \
+            --target "$GITHUB_SHA" --latest="$nieuwste" \
+            --title "RitEiland $versie" --generate-notes

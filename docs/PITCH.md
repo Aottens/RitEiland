@@ -58,7 +58,7 @@ Eerst uitzoeken: wat Strava en Garmin toestaan, of ze de rit als virtueel herken
 
 - **Hoofdvenster:** de lijst met trainingen. Kies er een en klik op Start.
 - **Instellingen:** trainer, hartslagmeter en later shifters kiezen, en zien of ze verbonden zijn. Ook FTP, stapgrootte van het schakelen en het maximum vermogen.
-- De app is een gewone .app in de map Apps. `./install` zet hem daar neer.
+- De app is een gewone .app in de map Apps. Een .pkg uit de releases op GitHub zet hem daar neer.
 
 ## Trainingen maken
 
@@ -121,8 +121,8 @@ Deze waardes zijn startwaardes en moeten instelbaar zijn. De app stuurt nooit ee
 - Een versnelde klok voor tests, zodat een training van 60 minuten in enkele seconden klaar is.
 - Een manier om het eiland als afbeelding op te slaan, zodat Claude het uiterlijk zelf kan bekijken.
 - Een `AGENTS.md` in de repo met doel, regels, opdrachten en wat Claude niet zelf mag. `CLAUDE.md` verwijst daarnaar.
-- Een vaste manier om een nieuwe versie op mijn MacBook te krijgen. Voorstel: daar de repo ophalen en met één opdracht bouwen en installeren. Dat voorkomt meldingen van macOS over een gedownloade app.
-- Ondertekenen met steeds hetzelfde certificaat. Anders kan macOS na elke versie opnieuw om Bluetooth-toestemming vragen.
+- Een vaste manier om een nieuwe versie op mijn MacBook te krijgen. Gekozen: na een merge staat er een .pkg bij de releases op GitHub. macOS geeft daarbij wel een melding over een gedownload bestand.
+- Ondertekenen met steeds dezelfde identiteit. Anders kan macOS na elke versie opnieuw om Bluetooth-toestemming vragen.
 
 ## Volgorde en wanneer iets klaar is
 
