@@ -11,7 +11,8 @@ public enum Trainertoestand: Equatable, Sendable {
 /// Een trainer die via FTMS het doel volgt.
 ///
 /// Vraagt pas om de besturing bij het eerste doel. Alleen verbinden neemt de
-/// trainer dus niet over van een andere app.
+/// trainer dus niet over van een andere app. Alleen een rit die stopte terwijl
+/// de trainer weg was, stuurt na het verbinden nog zijn rustdoel.
 public actor FtmsTrainer: Trainer {
     public struct Limieten: Sendable {
         /// Zo lang mag aansluiten duren, inclusief zoeken.
@@ -118,6 +119,7 @@ public actor FtmsTrainer: Trainer {
                     radio.verbreek()
                     if fout == .nietGeschikt {
                         wilVerbonden = false
+                        vergeetOpenstaand()
                         break
                     }
                 }
@@ -299,10 +301,12 @@ public actor FtmsTrainer: Trainer {
         Task {
             await wachtOpBeurt()
             // Intussen kan een nieuwe rit een ander doel hebben gestuurd.
-            if let doel = openstaand, (try? await stuurDoel(doel)) != nil { openstaand = nil }
+            if let doel = openstaand, (try? await stuurDoel(doel)) != nil, openstaand == doel {
+                openstaand = nil
+            }
             geefBeurtDoor()
             leveringen -= 1
-            if openstaand == nil || isVerbonden { laatWachtendenGaan() }
+            if openstaand == nil || (isVerbonden && leveringen == 0) { laatWachtendenGaan() }
         }
     }
 

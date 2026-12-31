@@ -130,6 +130,16 @@ import Testing
         #expect(rit.pauze == .nietGetrapt)
     }
 
+    /// Bij Cycling Power komt de cadans pas na twee omwentelingen terug.
+    @Test func naHetVerbindenTeltEerstHetVermogen() {
+        var rit = rit()
+        rit.trainerIsWeg(op: na(10))
+        rit.verwerk(onbekend, op: na(20))
+        #expect(rit.pauze == .nietGetrapt)
+        rit.verwerk(Meting(vermogen: 60, cadans: 0), op: na(21))
+        #expect(rit.looptNu)
+    }
+
     @Test func wegvallenVlakVoorEenBlokwissel() {
         var rit = rit()
         rit.verwerk(trapt, op: na(58))
@@ -180,8 +190,13 @@ private actor FtmsMetVerseData: Trainer {
     let trainer: FtmsTrainer
     let radio: Proefradio
     let klok: Sprongklok
-    init(_ trainer: FtmsTrainer, _ radio: Proefradio, _ klok: Sprongklok) {
-        (self.trainer, self.radio, self.klok) = (trainer, radio, klok)
+    /// Zo lang zwijgt de trainer na elke verbinding.
+    let stilte: Duration
+    private var gehoord = (sessie: 0, vanaf: Duration.zero)
+    init(
+        _ trainer: FtmsTrainer, _ radio: Proefradio, _ klok: Sprongklok, stilte: Duration = .zero
+    ) {
+        (self.trainer, self.radio, self.klok, self.stilte) = (trainer, radio, klok, stilte)
     }
 
     var isVerbonden: Bool { get async { await trainer.isVerbonden } }
@@ -194,7 +209,9 @@ private actor FtmsMetVerseData: Trainer {
         await trainer.stelDoelInZodraVerbonden(doel)
     }
     func meet() async throws(Trainerfout) -> Meting {
-        if radio.isAangesloten {
+        let sessie = await trainer.sessie
+        if sessie != gehoord.sessie { gehoord = (sessie, klok.sindsBegin + stilte) }
+        if radio.isAangesloten, klok.sindsBegin >= gehoord.vanaf {
             await trainer.verwerk(.fietsdata(radio.fietsdata(op: klok.sindsBegin)))
         }
         return try await trainer.meet()
@@ -234,7 +251,7 @@ private actor FtmsMetVerseData: Trainer {
     ])
 
     private func rijd(
-        geeftCadans: Bool = true, _ gebeurtenissen: [Gebeurtenis]
+        geeftCadans: Bool = true, stilte: Duration = .zero, _ gebeurtenissen: [Gebeurtenis]
     ) async throws -> Opname {
         let klok = Sprongklok()
         let radio = Proefradio(geeftCadans: geeftCadans)
@@ -243,7 +260,7 @@ private actor FtmsMetVerseData: Trainer {
         let trainer = FtmsTrainer(radio: radio, limieten: limieten, tijd: { klok.sindsBegin })
         let speler = Ritspeler(
             rit: Rit(training: training, ftp: 200),
-            trainer: FtmsMetVerseData(trainer, radio, klok), klok: klok)
+            trainer: FtmsMetVerseData(trainer, radio, klok, stilte: stilte), klok: klok)
         let verloop = Verloop()
         let momenten = gebeurtenissen.map(\.op)
         try await speler.speel { beeld in
@@ -333,8 +350,8 @@ private actor FtmsMetVerseData: Trainer {
     }
 
     /// Niet trappen terwijl de trainer weg is: daarna wacht de rit op de trappers.
-    @Test func afgestaptTerwijlDeTrainerWegIs() async throws {
-        let opname = try await rijd([
+    @Test(arguments: [0, 2]) func afgestaptTerwijlDeTrainerWegIs(stilte: Int) async throws {
+        let opname = try await rijd(stilte: .seconds(stilte), [
             (20, Self.bluetoothUit),
             (25, { radio, _ in radio.stopMetTrappen() }),
             (30, Self.bluetoothAan),
@@ -343,6 +360,20 @@ private actor FtmsMetVerseData: Trainer {
         #expect(opname.op(31)?.pauze == .nietGetrapt)
         #expect(opname.op(49)?.stand.resterendInRit == opname.op(21)?.stand.resterendInRit)
         #expect(opname.op(65)?.waardes.doel == 100)
+    }
+
+    /// Een echte trainer stuurt zijn eerste meting pas even na het verbinden.
+    @Test func deRitWachtOpDeEersteMeting() async throws {
+        let opname = try await rijd(stilte: .seconds(2), [
+            (30, Self.bluetoothUit), (40, Self.bluetoothAan),
+        ])
+        #expect(opname.doelen.first == 50)
+        #expect(opname.op(1.5)?.stand.resterendInRit == .seconds(120))
+        #expect(opname.op(41.5)?.stand.resterendInRit == opname.op(31)?.stand.resterendInRit)
+        #expect(opname.op(41.5)?.waardes.doel == 50)
+        #expect(opname.op(43)?.pauze == nil)
+        #expect((.seconds(133)...(.seconds(136))).contains(opname.duur))
+        controleer(opname.doelen)
     }
 
     @Test func wieNogNietTraptKrijgtMeteenHetRustdoel() async throws {
@@ -400,6 +431,8 @@ private actor FtmsMetVerseData: Trainer {
                     naam: "Lang", blokken: [Blok(duur: .seconds(600), vermogen: .watt(100))]),
                 ftp: 200),
             trainer: trainer, klok: ContinuousClock())
+        radio.meldFietsdata(op: .zero)
+        try await wacht { (try? await trainer.meet().cadans) == 88 }
         if inPauze { await speler.pauzeOfVerder() }
         let taak = Task { try await speler.speel(stap: .milliseconds(10)) { _ in } }
         try await wacht { radio.doelen.last == (inPauze ? 50 : 100) }

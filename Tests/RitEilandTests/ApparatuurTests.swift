@@ -108,13 +108,22 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         #expect(apparatuur.trainer == nil)
     }
 
+    /// Begint pas als de trainer heeft gemeld dat er wordt getrapt.
+    private func startTrappend(_ rijder: Rijder, _ radio: Proefradio) async throws {
+        rijder.apparatuur.begin()
+        try await wachtTot { rijder.apparatuur.toestand == .verbonden }
+        radio.meldFietsdata(op: .zero)
+        let trainer = try #require(rijder.apparatuur.trainer)
+        while (try? await trainer.meet().cadans) != 88 { try await Task.sleep(for: .milliseconds(5)) }
+        rijder.start(lang)
+    }
+
     @Test func deRitGebruiktTrainerEnInstellingen() async throws {
         let opslag = proefopslag()
         opslag.bewaar(Instellingen(ftp: 390, schakelstap: 10, hoogsteDoel: 205, trainer: kickr))
         let radio = Proefradio()
         let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), toetsenbord: Proeftoetsenbord())
-        rijder.apparatuur.begin()
-        rijder.start(lang)
+        try await startTrappend(rijder, radio)
         // De training vraagt 200 W bij deze FTP, en meer dan 205 W mag niet.
         try await wachtTot { radio.doelen == [200] }
         radio.meldFietsdata(op: .seconds(60))
@@ -158,6 +167,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         #expect(rijder.isZelfGepauzeerd)
         try await wachtTot { radio.doelen == [50] }
         rijder.pauzeOfVerder()
+        radio.meldFietsdata(op: .zero)
         // Daarna gaat het doel geleidelijk terug naar het blok.
         try await wachtTot { radio.doelen.count > 2 }
         #expect(radio.doelen.allSatisfy { (50...100).contains($0) })
@@ -171,8 +181,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         opslag.bewaar(Instellingen(trainer: kickr))
         let radio = Proefradio()
         let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), toetsenbord: Proeftoetsenbord())
-        rijder.apparatuur.begin()
-        rijder.start(lang)
+        try await startTrappend(rijder, radio)
         try await wachtTot { radio.doelen == [100] }
 
         var doelenBijSluiten: [[Int]] = []
@@ -193,8 +202,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         let rijder = Rijder(
             map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio),
             toetsenbord: Proeftoetsenbord())
-        rijder.apparatuur.begin()
-        rijder.start(lang)
+        try await startTrappend(rijder, radio)
         try await wachtTot { radio.doelen == [100] }
         radio.valWeg()
         try await wachtTot { rijder.beeld?.pauze == .trainerWeg }
@@ -241,8 +249,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         opslag.bewaar(Instellingen(trainer: kickr))
         let radio = Proefradio()
         let rijder = Rijder(map: leeg, apparatuur: proefapparatuur(opslag: opslag, radio: radio), toetsenbord: Proeftoetsenbord())
-        rijder.apparatuur.begin()
-        rijder.start(lang)
+        try await startTrappend(rijder, radio)
         try await wachtTot { radio.doelen == [100] }
         radio.gedraagJe(.zwijgt)
         var gesloten = false

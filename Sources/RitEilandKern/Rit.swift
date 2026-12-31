@@ -100,11 +100,14 @@ public struct Rit<Moment: InstantProtocol>: Sendable where Moment.Duration == Du
         isTrainerWeg = true
         // Of er straks nog wordt getrapt, moet opnieuw blijken.
         heeftGetrapt = false
+        // De cadans kan later terugkomen dan het vermogen.
+        kentCadans = false
         stilSinds = nil
         werkKlokBij(op: nu)
     }
 
     /// Kijkt of er wordt getrapt. Zonder gegevens blijft het zoals het was.
+    /// Vlak na het verbinden zijn die er nog niet. De rit wacht daar dan op.
     public mutating func verwerk(_ meting: Meting, op nu: Moment) {
         isTrainerWeg = false
         switch trapt(meting) {
@@ -114,10 +117,10 @@ public struct Rit<Moment: InstantProtocol>: Sendable where Moment.Duration == Du
             isNietGetrapt = false
         case false?:
             stilSinds = stilSinds ?? nu
-            // Is er nog niet getrapt, dan hoeft de klok niet eerst te lopen.
-            if !heeftGetrapt { isNietGetrapt = true }
         case nil: break
         }
+        // Is er nog niet getrapt, dan hoeft de klok niet eerst te lopen.
+        if !heeftGetrapt { isNietGetrapt = true }
         if let stilSinds, stilSinds.duration(to: nu) >= pauzeNa { isNietGetrapt = true }
         werkKlokBij(op: nu)
     }

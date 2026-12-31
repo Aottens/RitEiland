@@ -66,7 +66,7 @@ Stap 6, nagebootst getest:
 - Bluetooth 10 seconden uit: de klok staat stil, de app verbindt vanzelf opnieuw en stuurt het doel opnieuw. Getest in een vast blok, in een opbouw en vlak voor een blokwissel.
 - Het eiland zegt waarom de rit stilstaat: `pauze`, `niet getrapt` of `trainer weg`. Het hoofdvenster legt het uit.
 - Een eigen pauze eindigt alleen met Verder. Het verschil door schakelen blijft bij elke pauze bewaard.
-- De klok begint pas als je trapt. Tot dan is het doel 50 W.
+- De klok begint pas als je trapt. Tot dan is het doel 50 W. Een trainer die geen vermogen en geen cadans geeft, begint dus nooit.
 - Stop je terwijl de trainer weg is, dan krijgt hij na het verbinden alsnog 50 W. Command + Q wacht daar hoogstens 10 seconden op.
 - In te stellen: 2 tot 30 seconden, 40 tot 100 W, en 0 tot 60 seconden terug.
 - Geeft de trainer geen cadans, dan telt minder dan 10 W als niet trappen.
@@ -132,7 +132,7 @@ En de test van stap 5. Die duurt 5 minuten. Heb je al een Kickr gekozen, zet hem
 En de test van stap 6, op de Kickr. Die duurt 5 minuten.
 
 1. Kies `50min 120-135W`, klik op **Start** en trap 1 minuut. Goed is: het doel is 80 W.
-2. Stop met trappen en tel tot 5. Goed is: in het eiland staat `niet getrapt`, het doel is 50 W en de resterende tijd staat stil.
+2. Stop met trappen en tel tot 10. Goed is: in het eiland staat `niet getrapt`, het doel is 50 W en de resterende tijd staat stil.
 3. Trap weer. Goed is: de tijd loopt, en het doel is na 10 seconden weer 80 W.
 4. Zet Bluetooth op de Mac 10 seconden uit en blijf trappen. Goed is: er staat `trainer weg` en de tijd staat stil.
 5. Zet Bluetooth weer aan. Goed is: binnen 20 seconden zie je je vermogen weer, en daarna gaat het doel terug naar het blok.
@@ -144,5 +144,5 @@ En de test van stap 6, op de Kickr. Die duurt 5 minuten.
 - Alles rond de echte uitsparing.
 - Het eiland boven een schermvullend programma. Op de Mac mini was dit niet te proberen: macOS zette het proefprogramma niet schermvullend.
 - Alles met de Kickr Core en alles met echte Bluetooth: zoeken, toestemming vragen, verbinden, meten en sturen. De tests openen nooit Bluetooth.
-- Hoe snel de Kickr merkt dat je stopt. Komt de cadans uit Cycling Power, dan kan de pauze pas na ongeveer 6 seconden komen. Zwijgt een verbonden trainer helemaal, dan loopt de klok door.
+- Hoe snel de Kickr merkt dat je stopt. Komt de cadans uit Cycling Power, dan kan de pauze pas na ongeveer 6 seconden komen. Zwijgt een verbonden trainer tijdens het rijden, dan loopt de klok door.
 - Of deze Kickr de cadans via FTMS of via Cycling Power geeft. De app leest allebei.
