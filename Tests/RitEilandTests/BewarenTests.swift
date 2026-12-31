@@ -13,6 +13,13 @@ func proefritmap() -> Ritmap {
     }
 }
 
+/// Voor `Appregelaar` in tests: het echte venster zou de test laten hangen.
+@MainActor
+func vraagtNiets(_ fout: String) -> Bool {
+    Issue.record("de app vroeg iets bij het afsluiten: \(fout)")
+    return false
+}
+
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1))) struct BewarenTests {
     private let leeg = Trainingenmap(URL(filePath: "/bestaat-niet"))
@@ -52,7 +59,9 @@ func proefritmap() -> Ritmap {
         #expect(bestanden(map.logplek).count == 1)
         #expect(bestanden(map.plek).isEmpty)
         var gesloten = false
-        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen()) { gesloten = true }
+        let regelaar = Appregelaar(
+            rijder: rijder, ontwerpen: geenOntwerpen(), vraagOpnieuw: vraagtNiets
+        ) { gesloten = true }
         _ = regelaar.applicationShouldTerminate(NSApplication.shared)
         try await wachtTot { gesloten }
         // Zonder gekozen trainer is het een nagebootste rit.
@@ -133,6 +142,50 @@ func proefritmap() -> Ritmap {
         #expect(vragen.first?.contains("Laat RitEiland open") == true)
         #expect(rijder.bewaard != nil)
         #expect(rijder.bewaarfout == nil)
+        #expect(bestanden(map.plek).count == 1)
+    }
+
+    /// Een gestopte rit van ruim een seconde waarvan de .fit niet lukte.
+    private func ritZonderFit(_ map: Ritmap, ookGeenLogboek: Bool) async throws -> Rijder {
+        try FileManager.default.createDirectory(
+            at: map.plek.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: map.plek)
+        if ookGeenLogboek { try Data().write(to: map.logplek) }
+        let rijder = rijder(map)
+        rijder.start(lang)
+        try await wachtTot {
+            (rijder.beeld?.stand.resterendInRit).map { $0 < .seconds(598.8) } ?? false
+        }
+        rijder.stop()
+        try await wachtTot { rijder.bewaarfout != nil }
+        #expect(rijder.isAlleenInGeheugen == ookGeenLogboek)
+        return rijder
+    }
+
+    private func sluit(_ rijder: Rijder) async throws {
+        var gesloten = false
+        let regelaar = Appregelaar(
+            rijder: rijder, ontwerpen: geenOntwerpen(), vraagOpnieuw: vraagtNiets
+        ) { gesloten = true }
+        _ = regelaar.applicationShouldTerminate(NSApplication.shared)
+        try await wachtTot { gesloten }
+    }
+
+    @Test func metEenCompleetLogboekSluitDeAppZonderVraag() async throws {
+        let map = proefritmap()
+        let rijder = try await ritZonderFit(map, ookGeenLogboek: false)
+        try await sluit(rijder)
+        #expect(rijder.bewaard == nil)
+        // De volgende start maakt hier de .fit van.
+        #expect(bestanden(map.logplek).count == 1)
+    }
+
+    @Test func isErWeerRuimteDanBewaartAfsluitenDeRitZonderVraag() async throws {
+        let map = proefritmap()
+        let rijder = try await ritZonderFit(map, ookGeenLogboek: true)
+        try FileManager.default.removeItem(at: map.plek)
+        try await sluit(rijder)
+        #expect(rijder.bewaard != nil)
         #expect(bestanden(map.plek).count == 1)
     }
 

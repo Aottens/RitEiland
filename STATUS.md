@@ -77,7 +77,7 @@ Stap 7, nagebootst getest:
 - Dat gebeurt meteen na de laatste seconde, na Stop en na Command + Q. Het hoofdvenster toont de naam en de knop **Toon in Finder**.
 - Tijdens de rit gaat elke seconde meteen naar schijf. Na een crash maakt de app bij de volgende start vanzelf de .fit.
 - Een pauze staat als stilstand in het bestand. De fietstijd klopt dus. Trainer weg geeft geen 0 W, maar een gat.
-- Lukt het schrijven niet, dan komt er een rode melding en loopt de rit door. De rit blijft dan in het geheugen, met een knop **Probeer opnieuw**. Command + Q vraagt het dan eerst. Een eerdere rit wordt nooit overschreven.
+- Lukt het schrijven niet, dan komt er een rode melding en loopt de rit door. De rit blijft dan in het geheugen, met een knop **Probeer opnieuw**. Staat de rit ook niet helemaal in het logboek, dan vraagt Command + Q eerst wat je wilt. Een eerdere rit wordt nooit overschreven.
 - Een rit op de nagebootste trainer heet `NAGEBOOTST …`. Ook in het bestand staat `RitEiland (nagebootst)`.
 - Minder dan 1 seconde gereden: geen bestand.
 - Gecontroleerd met twee andere lezers, waaronder die van Garmin zelf: 60 minuten, een rit met pauze en wegvallende trainer, en een rit die na 12 seconden hard werd afgebroken. Duur, vermogen en cadans klopten.
@@ -103,6 +103,8 @@ Voor de volgende sessie:
 - Het logboek staat in `~/Library/Application Support/RitEiland/Lopende ritten` en verdwijnt zodra de .fit er staat. Het is op slot zolang de rit loopt.
 - De .fit begint bij de eerste trap en eindigt bij de laatste gereden seconde. In stilstand staan er geen metingen in, zoals Garmin voorschrijft.
 - `Rijder` krijgt een `Ritmap` mee. In tests is dat altijd `proefritmap()`, een tijdelijke map. Ritten horen nooit in de repo.
+
+- Bekend: is het bewaren bij Command + Q na 10 seconden nog bezig, bijvoorbeeld door een schijf die hangt, dan sluit de app zonder te vragen (`Appregelaar.applicationShouldTerminate`). Wat in het logboek staat, wordt bij de volgende start hersteld.
 
 Neem dit mee in stap 8 (hartslag):
 

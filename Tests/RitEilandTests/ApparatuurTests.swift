@@ -185,7 +185,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         try await wachtTot { radio.doelen == [100] }
 
         var doelenBijSluiten: [[Int]] = []
-        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen()) { doelenBijSluiten.append(radio.doelen) }
+        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen(), vraagOpnieuw: vraagtNiets) { doelenBijSluiten.append(radio.doelen) }
         #expect(regelaar.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
         #expect(regelaar.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
         try await wachtTot { !doelenBijSluiten.isEmpty }
@@ -223,7 +223,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
     @Test func commandQTijdensHetVerbindenWachtOpDeTrainer() async throws {
         let (rijder, radio) = try await ritZonderTrainer()
         var doelenBijSluiten: [[Int]] = []
-        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen()) {
+        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen(), vraagOpnieuw: vraagtNiets) {
             doelenBijSluiten.append(radio.doelen)
         }
         _ = regelaar.applicationShouldTerminate(NSApplication.shared)
@@ -238,7 +238,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         let (rijder, _) = try await ritZonderTrainer()
         var gesloten = false
         let regelaar = Appregelaar(
-            rijder: rijder, ontwerpen: geenOntwerpen(), wachttijd: .milliseconds(100)
+            rijder: rijder, ontwerpen: geenOntwerpen(), wachttijd: .milliseconds(100), vraagOpnieuw: vraagtNiets
         ) { gesloten = true }
         _ = regelaar.applicationShouldTerminate(NSApplication.shared)
         try await wachtTot { gesloten }
@@ -253,7 +253,7 @@ func wachtTot(_ klopt: () -> Bool) async throws {
         try await wachtTot { radio.doelen == [100] }
         radio.gedraagJe(.zwijgt)
         var gesloten = false
-        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen(), wachttijd: .milliseconds(100)) { gesloten = true }
+        let regelaar = Appregelaar(rijder: rijder, ontwerpen: geenOntwerpen(), wachttijd: .milliseconds(100), vraagOpnieuw: vraagtNiets) { gesloten = true }
         _ = regelaar.applicationShouldTerminate(NSApplication.shared)
         try await wachtTot { gesloten }
     }
