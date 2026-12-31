@@ -215,8 +215,9 @@ private struct Ritpaneel: View {
                 training: training, ftp: rijder.ftp,
                 verstreken: training.duur - (stand?.resterendInRit ?? training.duur),
                 // Met een melding erbij past niet alles in het kleinste venster.
-                hoogte: rijder.logfout == nil && rijder.bewaarfout == nil
+                hoogte: (rijder.logfout == nil && rijder.bewaarfout == nil
                     && rijder.herstelfout == nil ? 140 : 80)
+                    - (rijder.apparatuur.instellingen.hartslagmeter == nil ? 0 : 20))
             if wacht {
                 Text(rijder.isZelfGepauzeerd ? "De rit begint in pauze." : "De rit begint zo.")
                     .foregroundStyle(.secondary)
